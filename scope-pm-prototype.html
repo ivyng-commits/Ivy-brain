@@ -1,0 +1,2552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scope — Project Management</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f8f9fa;--sidebar:#111827;--sidebar-text:#9ca3af;
+  --card:#fff;--border:#e5e7eb;--text:#111827;--muted:#6b7280;
+  --primary:#2563eb;--primary-l:#dbeafe;
+  --green:#10b981;--green-l:#d1fae5;
+  --amber:#f59e0b;--amber-l:#fef3c7;
+  --red:#ef4444;--red-l:#fee2e2;
+  --purple:#7c3aed;--purple-l:#ede9fe;
+  --shadow:0 1px 3px rgba(0,0,0,.08);--shadow-md:0 4px 16px rgba(0,0,0,.1);
+  --radius:8px;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);height:100vh;display:flex;overflow:hidden;font-size:14px}
+
+/* ── SIDEBAR ── */
+.sidebar{width:240px;min-width:240px;background:var(--sidebar);display:flex;flex-direction:column;height:100vh;overflow-y:auto;padding-bottom:20px}
+.sidebar::-webkit-scrollbar{width:4px}.sidebar::-webkit-scrollbar-thumb{background:#374151;border-radius:4px}
+.sb-logo{padding:18px 16px 14px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #1f2937}
+.sb-mark{width:30px;height:30px;background:var(--primary);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:15px;color:#fff;font-weight:900}
+.sb-name{color:#fff;font-weight:800;font-size:15px;letter-spacing:-.3px}
+.sb-workspace{color:#4b5563;font-size:10px;margin-top:1px}
+.sb-section{padding:14px 8px 2px}
+.sb-label{color:#374151;font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;padding:0 8px;margin-bottom:4px;display:block}
+.sb-item{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:6px;cursor:pointer;color:var(--sidebar-text);transition:all .15s;font-size:13px;text-decoration:none}
+.sb-item:hover{background:#1f2937;color:#d1d5db}
+.sb-item.active{background:#1f2937;color:#fff}
+.sb-item .ico{width:16px;text-align:center;font-size:13px;flex-shrink:0}
+.sb-item .cnt{margin-left:auto;background:#374151;color:#9ca3af;font-size:10px;padding:1px 6px;border-radius:10px}
+.sb-divider{height:1px;background:#1f2937;margin:8px 16px}
+
+/* goals tree */
+.goal-group{padding:2px 8px}
+.goal-row{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:6px;cursor:pointer;color:#9ca3af;font-size:12px;font-weight:600;transition:all .15s}
+.goal-row:hover{background:#1f2937;color:#d1d5db}
+.goal-row.active{color:#fff}
+.goal-chevron{font-size:9px;transition:transform .2s;flex-shrink:0}
+.goal-row.open .goal-chevron{transform:rotate(90deg)}
+.proj-sub{padding:3px 8px 3px 30px}
+.proj-sub-item{display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:5px;cursor:pointer;color:#6b7280;font-size:12px;transition:all .15s}
+.proj-sub-item:hover{background:#1f2937;color:#d1d5db}
+.proj-sub-item.active{background:#1e3a8a;color:#fff}
+.sdot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.sd-ip{background:#3b82f6}.sd-ns{background:#6b7280}.sd-done{background:#10b981}
+
+/* ── MAIN ── */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{background:#fff;border-bottom:1px solid var(--border);padding:0 24px;display:flex;align-items:center;gap:10px;height:54px;flex-shrink:0}
+.breadcrumb{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px;flex:1}
+.breadcrumb .sep{color:#d1d5db}.breadcrumb .cur{color:var(--text);font-weight:600}
+.tb-actions{display:flex;align-items:center;gap:8px}
+.btn{padding:7px 14px;border-radius:6px;font-size:13px;font-weight:500;cursor:pointer;border:none;transition:all .15s;display:inline-flex;align-items:center;gap:6px}
+.btn-primary{background:var(--primary);color:#fff}.btn-primary:hover{background:#1d4ed8}
+.btn-ghost{background:transparent;color:var(--muted);border:1.5px solid var(--border)}.btn-ghost:hover{background:var(--bg);color:var(--text)}
+.btn-agent{background:var(--purple-l);color:var(--purple);border:1.5px solid #c4b5fd}.btn-agent:hover{background:#ddd6fe}
+.btn-sm{padding:5px 10px;font-size:12px}
+.btn-danger{background:#fee2e2;color:#991b1b;border:1.5px solid #fca5a5}
+
+/* view tabs */
+.view-tabs{background:#fff;border-bottom:1px solid var(--border);padding:0 24px;display:flex;align-items:center;gap:2px;height:42px;flex-shrink:0}
+.vtab{padding:5px 11px;border-radius:6px;font-size:12px;font-weight:500;cursor:pointer;color:var(--muted);transition:all .15s;border:none;background:transparent;display:flex;align-items:center;gap:5px}
+.vtab:hover{background:var(--bg);color:var(--text)}
+.vtab.active{background:#eff6ff;color:var(--primary);font-weight:600}
+.vtab-right{margin-left:auto;display:flex;align-items:center;gap:6px}
+
+/* content */
+.main-body{flex:1;display:flex;overflow:hidden}
+.content-area{flex:1;overflow-y:auto;padding:24px}
+.content-area::-webkit-scrollbar{width:6px}.content-area::-webkit-scrollbar-thumb{background:#d1d5db;border-radius:4px}
+
+/* ── KANBAN ── */
+.kanban{display:flex;gap:14px;align-items:flex-start;min-height:100%}
+.k-col{width:290px;min-width:290px;background:#f3f4f6;border-radius:10px;padding:12px}
+.k-col-head{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.k-col-title{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.k-count{background:#e5e7eb;color:#6b7280;font-size:10px;font-weight:600;padding:1px 6px;border-radius:10px}
+.k-add-col{margin-left:auto;background:none;border:none;cursor:pointer;color:#9ca3af;font-size:18px;line-height:1;border-radius:4px;transition:all .15s;padding:0 3px}
+.k-add-col:hover{background:#e5e7eb;color:#374151}
+.k-cards{display:flex;flex-direction:column;gap:8px;min-height:40px}
+.task-card{background:#fff;border-radius:8px;padding:12px;cursor:pointer;border:1.5px solid transparent;transition:all .15s;box-shadow:var(--shadow)}
+.task-card:hover{border-color:var(--primary);box-shadow:var(--shadow-md)}
+.tc-title{font-size:13px;font-weight:500;color:var(--text);margin-bottom:10px;line-height:1.4}
+.tc-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tc-date{margin-left:auto;font-size:10px;color:#9ca3af}
+.tag{font-size:10px;font-weight:600;padding:2px 7px;border-radius:20px}
+.tag-h{background:#fee2e2;color:#991b1b}
+.tag-m{background:#fef3c7;color:#92400e}
+.tag-l{background:#d1fae5;color:#065f46}
+.tag-easy{background:#f0fdf4;color:#15803d;border:1px solid #bbf7d0}
+.tag-avg{background:#eff6ff;color:#1e40af;border:1px solid #bfdbfe}
+.tag-hard{background:#fdf4ff;color:#7e22ce;border:1px solid #e9d5ff}
+.tag-ns{background:#f3f4f6;color:#6b7280}
+.tag-ip{background:#dbeafe;color:#1e40af}
+.tag-done{background:#d1fae5;color:#065f46}
+.avatar{width:22px;height:22px;border-radius:50%;color:#fff;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.k-ghost{margin-top:8px;padding:8px;border-radius:8px;border:1.5px dashed #d1d5db;text-align:center;cursor:pointer;color:#9ca3af;font-size:12px;transition:all .15s}
+.k-ghost:hover{border-color:var(--primary);color:var(--primary);background:#f0f4ff}
+
+/* ── LIST VIEW ── */
+.list-wrap{background:#fff;border-radius:10px;box-shadow:var(--shadow);overflow:hidden}
+.list-wrap table{width:100%;border-collapse:collapse}
+.list-wrap th{text-align:left;padding:10px 14px;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;background:#f9fafb;border-bottom:1px solid var(--border);cursor:pointer;user-select:none}
+.list-wrap th:hover{background:#f3f4f6}
+.list-wrap td{padding:11px 14px;font-size:13px;color:var(--text);border-bottom:1px solid #f9fafb;vertical-align:middle}
+.list-wrap tr:last-child td{border-bottom:none}
+.list-wrap tbody tr:hover td{background:#f9fafb;cursor:pointer}
+.status-pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;padding:3px 9px;border-radius:20px}
+
+/* ── DASHBOARD ── */
+.dash-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+.stat-card{background:#fff;border-radius:10px;padding:16px 20px;box-shadow:var(--shadow)}
+.stat-label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
+.stat-value{font-size:30px;font-weight:900;color:var(--text)}
+.stat-sub{font-size:11px;color:var(--muted);margin-top:4px}
+.dash-row{display:grid;gap:14px;margin-bottom:14px}
+.dash-row-2{grid-template-columns:1fr 1fr}
+.dash-row-3{grid-template-columns:2fr 1fr}
+.panel{background:#fff;border-radius:10px;padding:16px 20px;box-shadow:var(--shadow)}
+.panel-title{font-size:13px;font-weight:700;color:var(--text);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.panel-title span{font-weight:400;color:var(--muted);font-size:11px}
+
+/* progress bar */
+.pbar{height:6px;background:#f3f4f6;border-radius:4px;overflow:hidden;margin-top:6px}
+.pfill{height:100%;border-radius:4px;background:var(--primary);transition:width .4s}
+.pfill-g{background:var(--green)}.pfill-a{background:var(--amber)}.pfill-r{background:var(--red)}
+
+/* ── GANTT ── */
+.gantt-wrap{background:#fff;border-radius:10px;box-shadow:var(--shadow);overflow:hidden}
+.gantt-scroll{overflow-x:auto}
+.gantt-inner{min-width:900px}
+.g-head-row{display:flex;background:#f9fafb;border-bottom:1px solid var(--border)}
+.g-head-label{width:220px;min-width:220px;padding:8px 14px;font-size:11px;font-weight:700;color:var(--muted);border-right:1px solid var(--border);text-transform:uppercase;letter-spacing:.05em}
+.g-months{flex:1;display:flex}
+.g-month{flex:1;text-align:center;padding:8px 4px;font-size:11px;font-weight:600;color:var(--muted);border-right:1px solid var(--border)}
+.g-row{display:flex;border-bottom:1px solid #f3f4f6;position:relative;min-height:44px;align-items:center}
+.g-row:hover{background:#f9fafb}
+.g-label{width:220px;min-width:220px;padding:10px 14px;font-size:12px;font-weight:500;color:var(--text);border-right:1px solid var(--border);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g-track{flex:1;position:relative;height:44px}
+.g-bar{height:26px;border-radius:6px;position:absolute;top:9px;display:flex;align-items:center;padding:0 10px;font-size:10px;font-weight:600;color:#fff;cursor:pointer;transition:opacity .15s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g-bar:hover{opacity:.85}
+.today-line{position:absolute;top:0;bottom:0;width:2px;background:#ef4444;opacity:.5;z-index:2}
+.g-group-row{background:#f9fafb;border-bottom:1px solid var(--border)}
+.g-group-label{width:220px;min-width:220px;padding:8px 14px;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;border-right:1px solid var(--border)}
+.g-group-track{flex:1}
+
+/* ── CALENDAR ── */
+.cal-wrap{background:#fff;border-radius:10px;box-shadow:var(--shadow);overflow:hidden}
+.cal-header{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--border)}
+.cal-month-title{font-size:15px;font-weight:700}
+.cal-nav{display:flex;gap:6px}
+.cal-nav-btn{background:none;border:1.5px solid var(--border);border-radius:6px;width:28px;height:28px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--muted);transition:all .15s}
+.cal-nav-btn:hover{background:var(--bg);color:var(--text)}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr)}
+.cal-day-head{text-align:center;padding:8px 4px;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;border-bottom:1px solid var(--border)}
+.cal-cell{min-height:90px;padding:6px;border-right:1px solid var(--border);border-bottom:1px solid var(--border);cursor:pointer;transition:background .15s}
+.cal-cell:hover{background:#f9fafb}
+.cal-cell:nth-child(7n){border-right:none}
+.cal-day-num{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:4px}
+.cal-day-num.today{background:var(--primary);color:#fff;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px}
+.cal-task-chip{font-size:10px;font-weight:500;padding:2px 5px;border-radius:4px;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+
+/* ── TRANSCRIPTS ── */
+.transcript-list{display:flex;flex-direction:column;gap:12px}
+.tr-card{background:#fff;border-radius:10px;padding:16px 20px;box-shadow:var(--shadow);border:1.5px solid transparent;transition:all .15s;cursor:pointer}
+.tr-card:hover{border-color:var(--purple);box-shadow:var(--shadow-md)}
+.tr-card-head{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.tr-icon{width:38px;height:38px;border-radius:8px;background:var(--purple-l);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.tr-title{font-size:13px;font-weight:600;color:var(--text)}
+.tr-meta{font-size:11px;color:var(--muted);margin-top:2px}
+.tr-badges{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.agent-badge{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:600;padding:2px 8px;border-radius:20px;background:var(--purple-l);color:var(--purple)}
+.decision-badge{background:var(--amber-l);color:#92400e}
+.task-badge{background:var(--green-l);color:#065f46}
+
+/* agent processing */
+.agent-box{background:var(--purple-l);border:1.5px solid #c4b5fd;border-radius:10px;padding:16px 20px;margin-top:16px}
+.agent-box-title{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--purple);margin-bottom:12px}
+.spinner{width:14px;height:14px;border:2px solid #c4b5fd;border-top-color:var(--purple);border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+.agent-step{display:flex;align-items:flex-start;gap:8px;font-size:12px;color:#5b21b6;padding:4px 0;opacity:0}
+.agent-step.show{animation:fadeUp .4s forwards}
+@keyframes fadeUp{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.check{color:var(--green);font-weight:700}
+
+/* extracted items */
+.extracted-section{margin-top:14px}
+.extracted-title{font-size:11px;font-weight:700;color:var(--purple);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}
+.extracted-item{display:flex;align-items:flex-start;gap:8px;padding:8px 12px;background:#fff;border-radius:7px;margin-bottom:6px;border:1px solid #c4b5fd;font-size:12px;color:var(--text)}
+.extracted-item .ei-icon{flex-shrink:0;margin-top:1px}
+.create-task-from-agent{margin-top:10px;width:100%}
+
+/* ── DOCS ── */
+.docs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.doc-card{background:#fff;border:1.5px solid var(--border);border-radius:10px;padding:14px;cursor:pointer;transition:all .15s;box-shadow:var(--shadow)}
+.doc-card:hover{border-color:var(--primary);box-shadow:var(--shadow-md)}
+.doc-icon{font-size:26px;margin-bottom:8px}
+.doc-title{font-size:12px;font-weight:600;color:var(--text);margin-bottom:4px}
+.doc-meta{font-size:10px;color:var(--muted)}
+.doc-source{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:600;padding:2px 7px;border-radius:20px;margin-top:6px}
+.src-drive{background:#f0fdf4;color:#065f46;border:1px solid #bbf7d0}
+.src-jira{background:#eff6ff;color:#1e40af;border:1px solid #bfdbfe}
+.src-confluence{background:#fff7ed;color:#9a3412;border:1px solid #fed7aa}
+.src-slack{background:#fdf4ff;color:#7e22ce;border:1px solid #e9d5ff}
+.src-notion{background:#f3f4f6;color:#374151;border:1px solid #d1d5db}
+
+/* integrations bar */
+.int-bar{display:flex;gap:8px;flex-wrap:wrap;padding:12px 0}
+.int-pill{display:flex;align-items:center;gap:6px;padding:5px 12px;border-radius:20px;border:1.5px solid var(--border);font-size:12px;font-weight:500;color:var(--muted);cursor:pointer;transition:all .15s;background:#fff}
+.int-pill:hover{border-color:var(--primary);color:var(--primary);background:#f0f4ff}
+.int-pill.connected{border-color:#6ee7b7;background:#f0fdf4;color:#065f46}
+
+/* ── PROJECTS OVERVIEW ── */
+.proj-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.proj-card{background:#fff;border-radius:10px;padding:16px;cursor:pointer;border:1.5px solid var(--border);transition:all .15s;box-shadow:var(--shadow)}
+.proj-card:hover{border-color:var(--primary);box-shadow:var(--shadow-md);transform:translateY(-1px)}
+.proj-card-head{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:8px}
+.proj-card-title{font-size:14px;font-weight:600;color:var(--text);line-height:1.3}
+.proj-card-footer{display:flex;align-items:center;gap:6px;margin-top:12px}
+.avatar-stack{display:flex}.avatar-stack .avatar{border:2px solid #fff;margin-left:-6px}.avatar-stack .avatar:first-child{margin-left:0}
+
+/* section header */
+.sec-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.sec-title{font-size:18px;font-weight:800;letter-spacing:-.3px}
+.sec-sub{font-size:13px;color:var(--muted);margin-top:2px}
+
+/* ── MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:1000;opacity:0;pointer-events:none;transition:opacity .2s}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal{background:#fff;border-radius:14px;padding:24px;width:500px;max-width:95vw;max-height:90vh;overflow-y:auto;transform:scale(.95) translateY(10px);transition:transform .2s;box-shadow:0 20px 60px rgba(0,0,0,.18)}
+.modal-overlay.open .modal{transform:scale(1) translateY(0)}
+.modal-title{font-size:16px;font-weight:700;margin-bottom:20px;display:flex;align-items:center;gap:8px}
+.modal-close{margin-left:auto;background:none;border:none;cursor:pointer;color:var(--muted);font-size:18px;border-radius:4px;padding:0 4px;line-height:1}
+.modal-close:hover{color:var(--text)}
+.fg{margin-bottom:14px}
+.fg label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:5px}
+.fg input,.fg select,.fg textarea{width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:7px;font-size:13px;font-family:inherit;color:var(--text);background:#fff;transition:border-color .15s;outline:none}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--primary)}
+.fg textarea{resize:vertical;min-height:70px}
+.fg-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
+
+/* ── PERSON PICKER ── */
+.ppicker-overlay{position:fixed;inset:0;z-index:2000;display:none}
+.ppicker-overlay.open{display:block}
+.ppicker{position:fixed;background:#fff;border-radius:12px;box-shadow:0 8px 32px rgba(0,0,0,.18);width:280px;z-index:2001;border:1.5px solid var(--border);overflow:hidden}
+.ppicker-search{padding:10px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px}
+.ppicker-search input{border:none;outline:none;font-size:13px;flex:1;font-family:inherit}
+.ppicker-list{max-height:260px;overflow-y:auto}
+.ppicker-item{display:flex;align-items:center;gap:10px;padding:9px 14px;cursor:pointer;transition:background .12s}
+.ppicker-item:hover{background:#f9fafb}
+.ppicker-item.selected{background:#eff6ff}
+.ppicker-check{width:16px;height:16px;border-radius:4px;border:1.5px solid #d1d5db;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:9px;font-weight:700;color:#fff}
+.ppicker-check.on{background:var(--primary);border-color:var(--primary)}
+.ppicker-name{font-size:13px;font-weight:500}
+.ppicker-role{font-size:10px;color:var(--muted)}
+.ppicker-footer{padding:8px 14px;border-top:1px solid var(--border);display:flex;gap:8px}
+
+/* ── ROLE BADGE ── */
+.role-badge{font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px}
+.role-admin{background:#fef3c7;color:#92400e}
+.role-member{background:#dbeafe;color:#1e40af}
+.role-viewer{background:#f3f4f6;color:#6b7280}
+
+/* ── WORKLOAD BAR ── */
+.workload-bar{height:5px;background:#f3f4f6;border-radius:4px;overflow:hidden;margin-top:4px}
+.workload-fill{height:100%;border-radius:4px;transition:width .4s}
+.wl-low{background:var(--green)}.wl-med{background:var(--amber)}.wl-high{background:var(--red)}
+
+/* ── PRESENCE DOT ── */
+.presence{width:9px;height:9px;border-radius:50%;border:2px solid #fff;position:absolute;bottom:0;right:0}
+.presence-online{background:var(--green)}.presence-away{background:var(--amber)}.presence-offline{background:#d1d5db}
+
+/* ── ACTIVITY FEED ── */
+.activity-item{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid #f9fafb}
+.activity-item:last-child{border-bottom:none}
+.activity-icon{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:14px}
+.activity-text{font-size:12px;line-height:1.5;color:var(--text)}
+.activity-time{font-size:10px;color:var(--muted);margin-top:2px}
+.activity-link{color:var(--primary);font-weight:600;cursor:pointer}
+.activity-link:hover{text-decoration:underline}
+
+/* ── ARCH DIAGRAM ── */
+.arch-layer{border-radius:10px;padding:14px 16px;margin-bottom:10px;border:2px solid transparent}
+.arch-layer-title{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.arch-boxes{display:flex;gap:8px;flex-wrap:wrap}
+.arch-box{padding:8px 12px;border-radius:8px;font-size:11px;font-weight:600;background:#fff}
+.arch-arrow{text-align:center;font-size:18px;color:#d1d5db;margin:-4px 0}
+.schema-table{border:1.5px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:10px}
+.schema-table-head{padding:8px 12px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;display:flex;align-items:center;gap:8px}
+.schema-field{padding:5px 12px;font-size:11px;border-top:1px solid #f3f4f6;display:flex;align-items:center;justify-content:space-between;font-family:monospace}
+.schema-type{color:var(--muted);font-size:10px}
+.schema-pk{color:var(--amber);font-weight:700}
+.schema-fk{color:var(--primary)}
+.api-row{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #f9fafb;font-size:12px}
+.api-method{font-size:10px;font-weight:700;padding:2px 7px;border-radius:4px;font-family:monospace;min-width:42px;text-align:center}
+.api-get{background:#d1fae5;color:#065f46}
+.api-post{background:#dbeafe;color:#1e40af}
+.api-put{background:#fef3c7;color:#92400e}
+.api-del{background:#fee2e2;color:#991b1b}
+.api-path{font-family:monospace;color:var(--text)}
+.api-desc{color:var(--muted);margin-left:auto;text-align:right}
+.event-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:6px;font-size:11px;font-weight:600;background:#f3f4f6;color:var(--text);margin:3px}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:24px;right:24px;background:#111827;color:#fff;padding:12px 18px;border-radius:10px;font-size:13px;display:flex;align-items:center;gap:8px;box-shadow:0 8px 24px rgba(0,0,0,.2);z-index:9999;transform:translateY(80px);opacity:0;transition:all .3s;max-width:360px}
+.toast.show{transform:translateY(0);opacity:1}
+
+/* ── DETAIL PANEL ── */
+.detail-panel{width:360px;min-width:360px;background:#fff;border-left:1px solid var(--border);padding:0;overflow-y:auto;display:none;flex-direction:column}
+.detail-panel.open{display:flex}
+.detail-panel::-webkit-scrollbar{width:4px}.detail-panel::-webkit-scrollbar-thumb{background:#d1d5db;border-radius:4px}
+.dp-head{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;gap:8px}
+.dp-close{margin-left:auto;background:none;border:none;cursor:pointer;color:var(--muted);font-size:16px;border-radius:4px;padding:2px 5px;flex-shrink:0}
+.dp-close:hover{background:var(--bg)}
+.dp-body{padding:20px;flex:1}
+.dp-field{margin-bottom:14px}
+.dp-field-label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px}
+.dp-field-val{font-size:13px;color:var(--text)}
+
+/* agent suggestion banner */
+.agent-suggest{background:var(--purple-l);border:1.5px solid #c4b5fd;border-radius:8px;padding:12px 14px;margin-bottom:14px;font-size:12px;color:#5b21b6}
+.agent-suggest strong{font-weight:700;display:flex;align-items:center;gap:5px;margin-bottom:4px}
+
+/* misc */
+.mt-1{margin-top:4px}.mt-2{margin-top:8px}.mt-3{margin-top:12px}.mt-4{margin-top:16px}.mb-1{margin-bottom:4px}.mb-2{margin-bottom:8px}.mb-3{margin-bottom:12px}
+.flex{display:flex}.items-center{align-items:center}.gap-2{gap:8px}.gap-3{gap:12px}
+.text-sm{font-size:12px}.text-xs{font-size:11px}.text-muted{color:var(--muted)}.font-bold{font-weight:700}
+.empty{text-align:center;padding:60px 20px;color:var(--muted)}
+.empty-icon{font-size:40px;margin-bottom:12px}
+.empty h3{font-size:15px;font-weight:600;margin-bottom:6px;color:var(--text)}
+.empty p{font-size:12px}
+.chip{font-size:11px;font-weight:600;padding:3px 9px;border-radius:20px;display:inline-flex;align-items:center;gap:4px}
+.divider{height:1px;background:var(--border);margin:16px 0}
+</style>
+</head>
+<body>
+
+<!-- ═══ SIDEBAR ═══ -->
+<div class="sidebar" id="sidebar">
+  <div class="sb-logo">
+    <div class="sb-mark">S</div>
+    <div>
+      <div class="sb-name">Scope</div>
+      <div class="sb-workspace">SafetyCulture · LC Team</div>
+    </div>
+  </div>
+
+  <div class="sb-section">
+    <span class="sb-label">Navigate</span>
+    <div class="sb-item active" onclick="navigate('home')" id="nav-home"><span class="ico">🏠</span>Home<span class="cnt" id="cnt-home">19</span></div>
+    <div class="sb-item" onclick="navigate('all-tasks')" id="nav-all-tasks"><span class="ico">✅</span>All Tasks<span class="cnt" id="cnt-tasks">16</span></div>
+    <div class="sb-item" onclick="navigate('transcripts')" id="nav-transcripts"><span class="ico">🎙</span>Transcripts<span class="cnt" id="cnt-tr">3</span></div>
+    <div class="sb-item" onclick="navigate('dashboard')" id="nav-dashboard"><span class="ico">📊</span>Dashboard</div>
+  </div>
+
+  <div class="sb-section">
+    <span class="sb-label">Integrations</span>
+    <div class="sb-item" onclick="navigate('slack')" id="nav-slack"><span class="ico">💬</span>Slack Inbox<span class="cnt" id="cnt-slack">4</span></div>
+    <div class="sb-item" onclick="navigate('calendar')" id="nav-calendar"><span class="ico">📅</span>Calendar</div>
+    <div class="sb-item" onclick="navigate('voicememo')" id="nav-voicememo"><span class="ico">🎤</span>Voice Memos<span class="cnt" id="cnt-vm">2</span></div>
+  </div>
+
+  <div class="sb-divider"></div>
+  <div class="sb-section">
+    <span class="sb-label">Team</span>
+    <div class="sb-item" onclick="navigate('team')" id="nav-team"><span class="ico">👥</span>Members<span class="cnt" id="cnt-team">12</span></div>
+    <div class="sb-item" onclick="navigate('activity')" id="nav-activity"><span class="ico">⚡</span>Activity</div>
+    <div class="sb-item" onclick="navigate('architecture')" id="nav-architecture"><span class="ico">🏗</span>Architecture</div>
+  </div>
+
+  <!-- current user chip -->
+  <div style="margin-top:auto;padding:14px 12px;border-top:1px solid #1f2937;display:flex;align-items:center;gap:8px">
+    <div class="avatar" style="background:#2563eb;width:28px;height:28px;font-size:10px;flex-shrink:0">IN</div>
+    <div>
+      <div style="font-size:12px;font-weight:600;color:#fff">Ivy Ng</div>
+      <div style="font-size:10px;color:#4b5563">Admin · Online</div>
+    </div>
+    <div class="presence presence-online" style="position:relative;bottom:auto;right:auto;margin-left:auto;border-color:#111827"></div>
+  </div>
+
+  <div class="sb-divider"></div>
+  <div class="sb-section">
+    <span class="sb-label">Goals &amp; Projects</span>
+    <div id="goals-tree"></div>
+  </div>
+
+  <div class="sb-divider"></div>
+  <div class="sb-section">
+    <div class="sb-item" onclick="showAddProject()"><span class="ico">＋</span>New Project</div>
+    <div class="sb-item" onclick="showAddGoal()"><span class="ico">🎯</span>New Goal</div>
+  </div>
+</div>
+
+<!-- ═══ MAIN ═══ -->
+<div class="main">
+  <div class="topbar">
+    <div class="breadcrumb" id="breadcrumb">
+      <span>🏠</span><span class="sep">›</span><span class="cur">Home</span>
+    </div>
+    <div class="tb-actions" id="topbar-actions">
+      <button class="btn btn-ghost btn-sm" onclick="showAddProject()">＋ Project</button>
+      <button class="btn btn-primary btn-sm" onclick="showAddTask()">＋ Task</button>
+    </div>
+  </div>
+
+  <div class="view-tabs" id="view-tabs" style="display:none">
+    <button class="vtab active" id="vt-kanban" onclick="switchView('kanban')">⬛ Kanban</button>
+    <button class="vtab" id="vt-list" onclick="switchView('list')">☰ List</button>
+    <button class="vtab" id="vt-gantt" onclick="switchView('gantt')">📉 Timeline</button>
+    <button class="vtab" id="vt-calendar" onclick="switchView('calendar')">📅 Calendar</button>
+    <button class="vtab" id="vt-docs" onclick="switchView('docs')">🔗 Docs</button>
+    <div class="vtab-right">
+      <button class="btn btn-agent btn-sm" onclick="showTranscriptUpload()">🤖 Process Transcript</button>
+    </div>
+  </div>
+
+  <div class="main-body">
+    <div class="content-area" id="content-area">
+      <!-- rendered by JS -->
+    </div>
+    <div class="detail-panel" id="detail-panel">
+      <div class="dp-head">
+        <div id="dp-title" style="font-size:14px;font-weight:700;flex:1;line-height:1.3"></div>
+        <button class="dp-close" onclick="closeDetail()">✕</button>
+      </div>
+      <div class="dp-body" id="dp-body"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ MODALS ═══ -->
+<!-- Add Task -->
+<div class="modal-overlay" id="modal-task">
+  <div class="modal">
+    <div class="modal-title">✅ New Task <button class="modal-close" onclick="closeModal('modal-task')">✕</button></div>
+    <div class="fg"><label>Task title</label><input type="text" id="t-title" placeholder="What needs to be done?"></div>
+    <div class="fg"><label>Project</label>
+      <select id="t-project"><option value="">— Select project —</option></select>
+    </div>
+    <div class="fg-row">
+      <div class="fg"><label>Assignee</label>
+        <button type="button" id="t-assignee-btn" class="btn btn-ghost" style="width:100%;justify-content:flex-start;font-weight:400;border-color:var(--border)" onclick="openPicker('t-assignee-btn','single',currentTaskAssignee?[currentTaskAssignee]:[],function(names){currentTaskAssignee=names[0]||'Ivy Ng';document.getElementById('t-assignee-btn').innerHTML=avatarEl(currentTaskAssignee)+' '+currentTaskAssignee})">
+          <span id="t-assignee-label">👤 Choose assignee</span>
+        </button>
+        <input type="hidden" id="t-assignee">
+      </div>
+      <div class="fg"><label>Due date</label><input type="date" id="t-due"></div>
+    </div>
+    <div class="fg-row">
+      <div class="fg"><label>Priority</label>
+        <select id="t-priority"><option value="High">High</option><option value="Medium" selected>Medium</option><option value="Low">Low</option></select>
+      </div>
+      <div class="fg"><label>Effort</label>
+        <select id="t-effort"><option value="Easy">Easy</option><option value="Average" selected>Average</option><option value="Hard">Hard</option></select>
+      </div>
+    </div>
+    <div class="fg"><label>Notes</label><textarea id="t-notes" placeholder="Any context..."></textarea></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-task')">Cancel</button>
+      <button class="btn btn-primary" onclick="createTask()">Create Task</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Project -->
+<div class="modal-overlay" id="modal-project">
+  <div class="modal">
+    <div class="modal-title">📁 New Project <button class="modal-close" onclick="closeModal('modal-project')">✕</button></div>
+    <div class="fg"><label>Project name</label><input type="text" id="p-title" placeholder="Project name"></div>
+    <div class="fg"><label>Goal</label>
+      <select id="p-goal"><option value="">— Select goal —</option></select>
+    </div>
+    <div class="fg-row">
+      <div class="fg"><label>Priority</label>
+        <select id="p-priority"><option value="High">High</option><option value="Medium" selected>Medium</option><option value="Low">Low</option></select>
+      </div>
+      <div class="fg"><label>Status</label>
+        <select id="p-status"><option value="Not started">Not started</option><option value="In progress">In progress</option><option value="Done">Done</option></select>
+      </div>
+    </div>
+    <div class="fg-row">
+      <div class="fg"><label>Start date</label><input type="date" id="p-start"></div>
+      <div class="fg"><label>End date</label><input type="date" id="p-end"></div>
+    </div>
+    <div class="fg"><label>Stakeholders</label>
+      <div id="p-stakeholder-chips" style="display:flex;flex-wrap:wrap;gap:5px;min-height:36px;padding:6px 8px;border:1.5px solid var(--border);border-radius:7px;cursor:pointer;background:#fff" onclick="openPicker('p-stakeholder-chips','multi',currentProjStakeholders,function(names){currentProjStakeholders=names;renderStakeholderChips()})">
+        <span class="text-xs text-muted" id="p-sth-placeholder">Click to add stakeholders…</span>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-project')">Cancel</button>
+      <button class="btn btn-primary" onclick="createProject()">Create Project</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Goal -->
+<div class="modal-overlay" id="modal-goal">
+  <div class="modal">
+    <div class="modal-title">🎯 New Goal <button class="modal-close" onclick="closeModal('modal-goal')">✕</button></div>
+    <div class="fg"><label>Goal title</label><input type="text" id="g-title" placeholder="e.g. Increase retention by 20%"></div>
+    <div class="fg"><label>Description</label><textarea id="g-desc" placeholder="What does success look like?"></textarea></div>
+    <div class="fg-row">
+      <div class="fg"><label>Owner</label>
+        <select id="g-owner"><option>Ivy Ng</option><option>Sare Baker</option><option>Jonathan Teo</option></select>
+      </div>
+      <div class="fg"><label>Target date</label><input type="date" id="g-target"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-goal')">Cancel</button>
+      <button class="btn btn-primary" onclick="createGoal()">Create Goal</button>
+    </div>
+  </div>
+</div>
+
+<!-- Transcript Upload / Agent -->
+<div class="modal-overlay" id="modal-transcript">
+  <div class="modal" style="width:560px">
+    <div class="modal-title">🤖 Transcript Agent <button class="modal-close" onclick="closeModal('modal-transcript')">✕</button></div>
+    <div class="fg"><label>Meeting title</label><input type="text" id="tr-title" placeholder="e.g. LC Team Standup — 15 May 2026"></div>
+    <div class="fg"><label>Linked project</label>
+      <select id="tr-project"><option value="">— Select project —</option></select>
+    </div>
+    <div class="fg"><label>Paste transcript or meeting notes</label>
+      <textarea id="tr-text" style="min-height:160px" placeholder="Paste raw transcript, meeting notes, or summary here...&#10;&#10;e.g.&#10;Ivy: Let's confirm the Customer.io migration timeline. Ray, can you own the Braze ID tracking task by end of month?&#10;Ray: Sure, I'll also check activation of migrated orgs.&#10;Decision: We'll pause the EdApp in-app messaging on 31 March.&#10;Action: Ivy to draft admin-only email with A/B test."></textarea>
+    </div>
+    <div id="agent-processing-area"></div>
+    <div class="modal-actions" id="tr-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-transcript')">Cancel</button>
+      <button class="btn btn-agent" onclick="runTranscriptAgent()">🤖 Process with Agent</button>
+    </div>
+  </div>
+</div>
+
+<!-- Person Picker -->
+<div class="ppicker-overlay" id="ppicker-overlay" onclick="closePicker()">
+  <div class="ppicker" id="ppicker" onclick="event.stopPropagation()">
+    <div class="ppicker-search">
+      <span style="color:var(--muted);font-size:14px">🔍</span>
+      <input type="text" id="ppicker-search" placeholder="Search team..." oninput="filterPicker(this.value)">
+    </div>
+    <div class="ppicker-list" id="ppicker-list"></div>
+    <div class="ppicker-footer">
+      <button class="btn btn-primary btn-sm" style="flex:1;justify-content:center" onclick="confirmPicker()">Confirm</button>
+      <button class="btn btn-ghost btn-sm" onclick="closePicker()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Invite Member Modal -->
+<div class="modal-overlay" id="modal-invite">
+  <div class="modal" style="width:420px">
+    <div class="modal-title">👥 Invite Team Member <button class="modal-close" onclick="closeModal('modal-invite')">✕</button></div>
+    <div class="fg"><label>Email address</label><input type="email" id="inv-email" placeholder="colleague@safetyculture.io"></div>
+    <div class="fg"><label>Display name</label><input type="text" id="inv-name" placeholder="First Last"></div>
+    <div class="fg"><label>Job title</label><input type="text" id="inv-title" placeholder="e.g. Marketing Manager"></div>
+    <div class="fg-row">
+      <div class="fg"><label>Department</label>
+        <select id="inv-dept"><option>Marketing</option><option>Engineering</option><option>Design</option><option>Customer Success</option><option>Product</option><option>Sales</option></select>
+      </div>
+      <div class="fg"><label>Role</label>
+        <select id="inv-role">
+          <option value="member">Member — can edit assigned projects</option>
+          <option value="admin">Admin — full access</option>
+          <option value="viewer">Viewer — read only</option>
+        </select>
+      </div>
+    </div>
+    <div style="background:#f9fafb;border-radius:8px;padding:12px;font-size:12px;color:var(--muted)">
+      An invite email will be sent. They'll join the SafetyCulture workspace with the selected role.
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-invite')">Cancel</button>
+      <button class="btn btn-primary" onclick="inviteMember()">Send Invite</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════
+const avatarColors = ['#2563eb','#7c3aed','#065f46','#92400e','#9a3412','#1e40af','#4c1d95','#064e3b'];
+function avatarColor(name){ let h=0; for(let c of name) h=(h*31+c.charCodeAt(0))%avatarColors.length; return avatarColors[Math.abs(h)]; }
+function initials(name){ return name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase(); }
+
+let state = {
+  view: 'kanban',
+  page: 'home',
+  selectedGoalId: null,
+  selectedProjectId: null,
+  calMonth: new Date(2026,4,1), // May 2026
+  goals: [
+    {id:'g1', title:'Onboarding, Expansion & Retention', owner:'Ivy Ng', targetDate:'2026-06-30'},
+    {id:'g2', title:'Process Optimisation', owner:'Ivy Ng', targetDate:'2026-06-30'},
+    {id:'g3', title:'Support Product Comms', owner:'Ivy Ng', targetDate:'2026-06-30'},
+  ],
+  projects: [
+    {id:'p1',goalId:'g1',title:'Customer.io Migration',priority:'High',status:'Not started',stakeholders:['Ray Tran','Jonathan Teo','Joshua','Jimmy Nguyen','Eudoria Sin','Sally Yang'],start:'2026-03-01',end:'2026-04-30'},
+    {id:'p2',goalId:'g1',title:'Refresh Paid Onboarding',priority:'High',status:'Not started',stakeholders:['Jonathan Teo'],start:'2026-03-04',end:'2026-04-20'},
+    {id:'p3',goalId:'g1',title:'SS Lifecycle Roadshow Slides',priority:'Medium',status:'In progress',stakeholders:['Ivy Ng'],start:'2026-03-01',end:'2026-04-05'},
+    {id:'p4',goalId:'g1',title:'Construction-focused campaign',priority:'Medium',status:'Not started',stakeholders:['Ivy Ng'],start:'2026-03-05',end:'2026-05-15'},
+    {id:'p5',goalId:'g2',title:'Build Claude Cowork Workflows',priority:'High',status:'In progress',stakeholders:['Jonathan Teo','Joshua','Ray Tran','Jimmy Nguyen','Sally Yang','Eudoria Sin'],start:'2026-03-01',end:'2026-05-30'},
+    {id:'p6',goalId:'g2',title:'Build Content Repository',priority:'Medium',status:'Not started',stakeholders:['Jonathan Teo','Joshua','Ray Tran','Jimmy Nguyen','Sally Yang','Eudoria Sin'],start:'2026-03-08',end:'2026-05-10'},
+    {id:'p7',goalId:'g2',title:'Study Claude',priority:'Medium',status:'Not started',stakeholders:['Ivy Ng'],start:'2026-03-10',end:'2026-04-30'},
+    {id:'p8',goalId:'g2',title:'Google Cloud Repo/App Builds',priority:'Medium',status:'Not started',stakeholders:[],start:'2026-03-08',end:'2026-04-15'},
+    {id:'p9',goalId:'g3',title:'AI-Assistant OEA',priority:'High',status:'In progress',stakeholders:['Ally Lasley'],start:'2026-03-01',end:'2026-04-30'},
+    {id:'p10',goalId:'g3',title:'EdApp Deprecation',priority:'High',status:'In progress',stakeholders:['Phoebe Carter','Ray Tran'],start:'2026-03-01',end:'2026-04-15'},
+    {id:'p11',goalId:'g3',title:'PC-Issues New Profile',priority:'Medium',status:'In progress',stakeholders:['Ivy Ng'],start:'2026-03-05',end:'2026-04-20'},
+    {id:'p12',goalId:'g3',title:'Template ID Migration',priority:'Medium',status:'In progress',stakeholders:['Ivy Ng'],start:'2026-03-01',end:'2026-04-10'},
+    {id:'p13',goalId:'g3',title:'Incident - Malformed template IDs',priority:'Medium',status:'Not started',stakeholders:['Katy Jenkins'],start:'2026-03-10',end:'2026-04-01'},
+    {id:'p14',goalId:'g3',title:'CL Ratings CSAT',priority:'Medium',status:'In progress',stakeholders:['Sare Baker'],start:'2026-03-01',end:'2026-03-30'},
+    {id:'p15',goalId:'g3',title:'CL UX Survey',priority:'Medium',status:'Done',stakeholders:['Sare Baker'],start:'2026-02-15',end:'2026-03-15'},
+    {id:'p16',goalId:'g3',title:'Global Nav',priority:'Medium',status:'In progress',stakeholders:['Jacqui Olver'],start:'2026-03-05',end:'2026-04-20'},
+    {id:'p17',goalId:'g3',title:'SC Care Program',priority:'Medium',status:'In progress',stakeholders:['Kristina Krause'],start:'2026-03-01',end:'2026-05-01'},
+    {id:'p18',goalId:'g3',title:'Incorporate community to comms',priority:'Low',status:'Not started',stakeholders:['Jacob Leung'],start:'2026-04-01',end:'2026-05-30'},
+    {id:'p19',goalId:'g3',title:'Empty State Banners',priority:'Low',status:'In progress',stakeholders:['Jonathan Teo'],start:'2026-03-05',end:'2026-04-30'},
+  ],
+  tasks: [
+    {id:'t1',projectId:'p18',title:'Check what comms would work best',assignee:'Ivy Ng',due:'2026-03-19',status:'Not started',priority:'Low',effort:'Average'},
+    {id:'t2',projectId:'p12',title:'Receive list from Maria',assignee:'Ivy Ng',due:'2026-03-20',status:'In progress',priority:'High',effort:'Easy'},
+    {id:'t3',projectId:'p3',title:'Create slidedeck of updates',assignee:'Ivy Ng',due:'2026-03-20',status:'Not started',priority:'Medium',effort:'Hard'},
+    {id:'t4',projectId:'p2',title:'Read through the onboarding',assignee:'Ivy Ng',due:'2026-03-20',status:'Not started',priority:'Medium',effort:'Average'},
+    {id:'t5',projectId:'p17',title:'Draft emails',assignee:'Ivy Ng',due:'2026-03-20',status:'Not started',priority:'Medium',effort:'Hard'},
+    {id:'t6',projectId:'p17',title:'Review docs and slides',assignee:'Ivy Ng',due:'2026-03-20',status:'Not started',priority:'Medium',effort:'Average'},
+    {id:'t7',projectId:'p14',title:'Launch CSAT',assignee:'Ivy Ng',due:'2026-03-25',status:'Not started',priority:'Medium',effort:'Easy'},
+    {id:'t8',projectId:'p9',title:'Draft admin-only email with A/B testing',assignee:'Ivy Ng',due:'2026-03-25',status:'Not started',priority:'High',effort:'Hard'},
+    {id:'t9',projectId:'p12',title:'Launch email',assignee:'Ivy Ng',due:'2026-03-26',status:'Not started',priority:'High',effort:'Easy'},
+    {id:'t10',projectId:'p1',title:'Create Braze delivered ID and track it',assignee:'Ivy Ng',due:'2026-03-26',status:'Not started',priority:'High',effort:'Hard'},
+    {id:'t11',projectId:'p5',title:'Build Skills with PMK',assignee:'Ivy Ng',due:'2026-03-27',status:'Not started',priority:'High',effort:'Hard'},
+    {id:'t12',projectId:'p10',title:'Check activation of migrated orgs',assignee:'Ivy Ng',due:'2026-03-27',status:'Not started',priority:'High',effort:'Average'},
+    {id:'t13',projectId:'p9',title:'Share the comms to Ally',assignee:'Ivy Ng',due:'2026-03-27',status:'Not started',priority:'High',effort:'Easy'},
+    {id:'t14',projectId:'p16',title:'Create write-up documentation',assignee:'Ivy Ng',due:'2026-03-30',status:'Not started',priority:'Medium',effort:'Easy'},
+    {id:'t15',projectId:'p16',title:'Turn off in-app',assignee:'Ivy Ng',due:'2026-03-30',status:'Not started',priority:'Low',effort:'Easy'},
+    {id:'t16',projectId:'p1',title:'Create transactional Renewals on CIO',assignee:'Ivy Ng',due:'2026-03-31',status:'Not started',priority:'High',effort:'Hard'},
+  ],
+  transcripts: [
+    {id:'tr1',projectId:'p1',title:'Customer.io Migration Planning',date:'2026-03-18',duration:'45 min',participants:['Ivy Ng','Ray Tran','Jonathan Teo'],processed:true,decisions:['Braze ID tracking to be owned by Ray Tran','Migration deadline set for end of April'],actionItems:['Create Braze delivered ID and track it — Ray Tran','Create transactional Renewals on CIO — Ivy Ng']},
+    {id:'tr2',projectId:'p9',title:'AI-Assistant OEA Review',date:'2026-03-20',duration:'30 min',participants:['Ivy Ng','Ally Lasley'],processed:true,decisions:['Admin-only email confirmed with A/B test','Share comms draft with Ally by 27 March'],actionItems:['Draft admin-only email with A/B testing — Ivy Ng','Share the comms to Ally — Ivy Ng']},
+    {id:'tr3',projectId:'p16',title:'Global Nav Handover',date:'2026-03-22',duration:'20 min',participants:['Ivy Ng','Jacqui Olver'],processed:true,decisions:['In-app messaging to be turned off by end of March','Write-up doc needed for Jacqui'],actionItems:['Create write-up documentation — Ivy Ng','Turn off in-app — Ivy Ng']},
+  ],
+  docs: [
+    {id:'d1',projectId:'p1',title:'Customer.io Migration Runbook',type:'google-doc',source:'Google Drive',icon:'📄',meta:'Updated 3 days ago · Drive'},
+    {id:'d2',projectId:'p1',title:'CIO-234: Migration epic',type:'jira',source:'Jira',icon:'🐛',meta:'In progress · Jira'},
+    {id:'d3',projectId:'p5',title:'Claude Cowork Workflows — Confluence',type:'confluence',source:'Confluence',icon:'📝',meta:'Updated today · Confluence'},
+    {id:'d4',projectId:'p9',title:'#lc-ai-assistant Slack channel',type:'slack',source:'Slack',icon:'💬',meta:'12 unread · Slack'},
+    {id:'d5',projectId:'p10',title:'EdApp Deprecation comms plan',type:'google-doc',source:'Google Drive',icon:'📄',meta:'Updated 1 week ago · Drive'},
+    {id:'d6',projectId:'p12',title:'Template ID Migration tracking sheet',type:'google-sheet',source:'Google Drive',icon:'📊',meta:'Updated 2 days ago · Drive'},
+    {id:'d7',projectId:'p14',title:'CL Ratings CSAT design',type:'google-slide',source:'Google Drive',icon:'🖼',meta:'Updated 5 days ago · Drive'},
+    {id:'d8',projectId:'p16',title:'Global Nav Jira epic',type:'jira',source:'Jira',icon:'🐛',meta:'In progress · Jira'},
+  ],
+};
+
+// ══════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════
+function projectById(id){ return state.projects.find(p=>p.id===id); }
+function goalById(id){ return state.goals.find(g=>g.id===id); }
+function tasksByProject(pid){ return state.tasks.filter(t=>t.projectId===pid); }
+function docsByProject(pid){ return state.docs.filter(d=>d.projectId===pid); }
+function transcriptsByProject(pid){ return state.transcripts.filter(t=>t.projectId===pid); }
+
+function priorityTag(p){
+  if(p==='High') return '<span class="tag tag-h">High</span>';
+  if(p==='Medium') return '<span class="tag tag-m">Medium</span>';
+  return '<span class="tag tag-l">Low</span>';
+}
+function effortTag(e){
+  if(e==='Easy') return '<span class="tag tag-easy">Easy</span>';
+  if(e==='Hard') return '<span class="tag tag-hard">Hard</span>';
+  if(e==='Average') return '<span class="tag tag-avg">Avg</span>';
+  return '';
+}
+function statusTag(s){
+  const cls = s==='In progress'?'tag-ip':s==='Done'?'tag-done':'tag-ns';
+  return `<span class="tag ${cls}">${s}</span>`;
+}
+function statusPill(s){
+  const cls = s==='In progress'?'status-inprogress':s==='Done'?'status-done':'status-notstarted';
+  const dot = s==='In progress'?'sd-ip':s==='Done'?'sd-done':'sd-ns';
+  return `<span class="status-pill ${cls}"><span class="sdot ${dot}"></span>${s}</span>`;
+}
+function avatarEl(name,size=22){
+  const bg=avatarColor(name), ini=initials(name);
+  return `<div class="avatar" style="background:${bg};width:${size}px;height:${size}px;font-size:${size<20?8:9}px" title="${name}">${ini}</div>`;
+}
+function formatDate(d){ if(!d) return '—'; const dt=new Date(d+'T00:00:00'); return dt.toLocaleDateString('en-AU',{day:'numeric',month:'short'}); }
+function uid(){ return 'id'+Math.random().toString(36).slice(2,9); }
+function toast(msg,icon='✅'){ const t=document.getElementById('toast'); t.innerHTML=`${icon} ${msg}`; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),3200); }
+
+// ══════════════════════════════════════
+//  SIDEBAR RENDER
+// ══════════════════════════════════════
+function renderSidebar(){
+  const tree = document.getElementById('goals-tree');
+  tree.innerHTML = state.goals.map(g=>{
+    const projs = state.projects.filter(p=>p.goalId===g.id);
+    const isOpen = state.selectedGoalId===g.id || state.goals.findIndex(gg=>gg.id===g.id)<2;
+    return `
+    <div class="goal-group">
+      <div class="goal-row ${state.selectedGoalId===g.id?'active':''} ${isOpen?'open':''}" onclick="selectGoal('${g.id}')">
+        <span class="goal-chevron">›</span>
+        <span style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${g.title}</span>
+        <span style="font-size:10px;color:#4b5563;flex-shrink:0">${projs.length}</span>
+      </div>
+      <div class="proj-sub" ${isOpen?'':'style="display:none"'}>
+        ${projs.map(p=>{
+          const dot = p.status==='In progress'?'sd-ip':p.status==='Done'?'sd-done':'sd-ns';
+          return `<div class="proj-sub-item ${state.selectedProjectId===p.id?'active':''}" onclick="selectProject('${p.id}')">
+            <span class="sdot ${dot}"></span>
+            <span style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p.title}</span>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+  }).join('');
+
+  // counts
+  document.getElementById('cnt-tasks').textContent = state.tasks.length;
+  document.getElementById('cnt-home').textContent = state.projects.length;
+  document.getElementById('cnt-tr').textContent = state.transcripts.length;
+}
+
+// ══════════════════════════════════════
+//  NAVIGATION
+// ══════════════════════════════════════
+function navigate(page){
+  state.page = page;
+  state.selectedGoalId = null;
+  state.selectedProjectId = null;
+  closeDetail();
+  document.querySelectorAll('.sb-item').forEach(el=>el.classList.remove('active'));
+  const navEl = document.getElementById('nav-'+page);
+  if(navEl) navEl.classList.add('active');
+  document.getElementById('view-tabs').style.display = 'none';
+  renderPage();
+}
+
+function selectGoal(gid){
+  state.selectedGoalId = gid;
+  state.selectedProjectId = null;
+  state.page = 'goal';
+  closeDetail();
+  document.querySelectorAll('.sb-item').forEach(el=>el.classList.remove('active'));
+  // toggle chevron
+  const goalRow = document.querySelectorAll('.goal-row');
+  goalRow.forEach(r=>{ if(r.onclick && r.onclick.toString().includes(gid)) r.classList.toggle('open'); });
+  document.getElementById('view-tabs').style.display = 'none';
+  renderSidebar();
+  renderPage();
+}
+
+function selectProject(pid){
+  state.selectedProjectId = pid;
+  const proj = projectById(pid);
+  state.selectedGoalId = proj.goalId;
+  state.page = 'project';
+  state.view = 'kanban';
+  closeDetail();
+  document.querySelectorAll('.sb-item').forEach(el=>el.classList.remove('active'));
+  document.getElementById('view-tabs').style.display = 'flex';
+  // update vtabs
+  document.querySelectorAll('.vtab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('vt-kanban').classList.add('active');
+  renderSidebar();
+  renderBreadcrumb();
+  renderPage();
+}
+
+function switchView(v){
+  state.view = v;
+  document.querySelectorAll('.vtab').forEach(t=>t.classList.remove('active'));
+  const el = document.getElementById('vt-'+v);
+  if(el) el.classList.add('active');
+  renderPage();
+}
+
+function renderBreadcrumb(){
+  const bc = document.getElementById('breadcrumb');
+  if(state.page==='project'){
+    const proj = projectById(state.selectedProjectId);
+    const goal = goalById(proj.goalId);
+    bc.innerHTML = `<span>🎯</span><span class="sep">›</span><span>${goal.title}</span><span class="sep">›</span><span class="cur">${proj.title}</span>`;
+  } else if(state.page==='goal'){
+    const goal = goalById(state.selectedGoalId);
+    bc.innerHTML = `<span>🎯</span><span class="sep">›</span><span class="cur">${goal.title}</span>`;
+  } else if(state.page==='all-tasks'){
+    bc.innerHTML = `<span>✅</span><span class="sep">›</span><span class="cur">All Tasks</span>`;
+  } else if(state.page==='transcripts'){
+    bc.innerHTML = `<span>🎙</span><span class="sep">›</span><span class="cur">Transcripts</span>`;
+  } else if(state.page==='dashboard'){
+    bc.innerHTML = `<span>📊</span><span class="sep">›</span><span class="cur">Dashboard</span>`;
+  } else if(state.page==='slack'){
+    bc.innerHTML = `<span>💬</span><span class="sep">›</span><span class="cur">Slack Inbox</span>`;
+  } else if(state.page==='calendar'){
+    bc.innerHTML = `<span>📅</span><span class="sep">›</span><span class="cur">Google Calendar</span>`;
+  } else if(state.page==='voicememo'){
+    bc.innerHTML = `<span>🎤</span><span class="sep">›</span><span class="cur">Voice Memos</span>`;
+  } else if(state.page==='team'){
+    bc.innerHTML = `<span>👥</span><span class="sep">›</span><span class="cur">Team Members</span>`;
+  } else if(state.page==='activity'){
+    bc.innerHTML = `<span>⚡</span><span class="sep">›</span><span class="cur">Activity Feed</span>`;
+  } else if(state.page==='architecture'){
+    bc.innerHTML = `<span>🏗</span><span class="sep">›</span><span class="cur">Architecture</span>`;
+  } else {
+    bc.innerHTML = `<span>🏠</span><span class="sep">›</span><span class="cur">Home</span>`;
+  }
+}
+
+// ══════════════════════════════════════
+//  PAGE ROUTER
+// ══════════════════════════════════════
+function renderPage(){
+  renderBreadcrumb();
+  const ca = document.getElementById('content-area');
+  if(state.page==='home') ca.innerHTML = renderHome();
+  else if(state.page==='goal') ca.innerHTML = renderGoalPage();
+  else if(state.page==='project') ca.innerHTML = renderProjectPage();
+  else if(state.page==='all-tasks') ca.innerHTML = renderAllTasks();
+  else if(state.page==='transcripts') ca.innerHTML = renderTranscripts();
+  else if(state.page==='dashboard') ca.innerHTML = renderDashboardPage();
+  else if(state.page==='slack') ca.innerHTML = renderSlackInbox();
+  else if(state.page==='calendar') ca.innerHTML = renderCalendarIntegration();
+  else if(state.page==='voicememo') ca.innerHTML = renderVoiceMemo();
+  else if(state.page==='team') ca.innerHTML = renderTeam();
+  else if(state.page==='activity') ca.innerHTML = renderActivity();
+  else if(state.page==='architecture') ca.innerHTML = renderArchitecture();
+  bindCalendarEvents();
+}
+
+// ══════════════════════════════════════
+//  HOME
+// ══════════════════════════════════════
+function renderHome(){
+  const ip = state.projects.filter(p=>p.status==='In progress').length;
+  const ns = state.projects.filter(p=>p.status==='Not started').length;
+  const done = state.projects.filter(p=>p.status==='Done').length;
+  const highTasks = state.tasks.filter(t=>t.priority==='High'&&t.status!=='Done').length;
+
+  let html = `
+  <div class="sec-head"><div><div class="sec-title">👋 Good work, Ivy</div><div class="sec-sub">Here's what's on your plate — ${new Date().toLocaleDateString('en-AU',{weekday:'long',day:'numeric',month:'long'})}</div></div>
+    <div class="flex gap-2"><button class="btn btn-ghost btn-sm" onclick="navigate('dashboard')">📊 Dashboard</button><button class="btn btn-primary btn-sm" onclick="showAddTask()">＋ New Task</button></div>
+  </div>
+  <div class="dash-stats">
+    <div class="stat-card"><div class="stat-label">Total Projects</div><div class="stat-value">${state.projects.length}</div><div class="stat-sub">${ip} in progress · ${ns} not started</div></div>
+    <div class="stat-card"><div class="stat-label">In Progress</div><div class="stat-value" style="color:var(--primary)">${ip}</div><div class="stat-sub">across ${state.goals.length} goals</div></div>
+    <div class="stat-card"><div class="stat-label">Open Tasks</div><div class="stat-value">${state.tasks.length}</div><div class="stat-sub">${highTasks} high priority</div></div>
+    <div class="stat-card"><div class="stat-label">Completed</div><div class="stat-value" style="color:var(--green)">${done}</div><div class="stat-sub">project${done!==1?'s':''} done</div></div>
+  </div>`;
+
+  // agent suggestion
+  html += `<div class="agent-suggest mb-3"><strong>🤖 Agent Suggestion</strong>${highTasks} high-priority tasks are open. Consider running the <a href="#" onclick="navigate('transcripts'); return false;" style="color:var(--purple);text-decoration:underline">Transcript Agent</a> on your recent meetings to auto-create follow-up tasks.</div>`;
+
+  // Goals sections
+  state.goals.forEach(g=>{
+    const gProjs = state.projects.filter(p=>p.goalId===g.id);
+    html += `<div class="mb-3"><div class="sec-head" style="margin-bottom:12px">
+      <div class="sec-title" style="font-size:15px;cursor:pointer" onclick="selectGoal('${g.id}')">${g.title}</div>
+      <button class="btn btn-ghost btn-sm" onclick="selectGoal('${g.id}')">View all →</button>
+    </div>
+    <div class="proj-grid">`;
+    gProjs.slice(0,4).forEach(p=>{
+      const ptasks = tasksByProject(p.id);
+      const done = ptasks.filter(t=>t.status==='Done').length;
+      const pct = ptasks.length?Math.round(done/ptasks.length*100):0;
+      const statusCls = p.status==='In progress'?'sd-ip':p.status==='Done'?'sd-done':'sd-ns';
+      html += `<div class="proj-card" onclick="selectProject('${p.id}')">
+        <div class="proj-card-head">
+          <div class="proj-card-title">${p.title}</div>
+          ${priorityTag(p.priority)}
+        </div>
+        <div class="flex items-center gap-2 text-xs text-muted"><span class="sdot ${statusCls}"></span>${p.status}</div>
+        <div class="pbar mt-2"><div class="pfill" style="width:${pct}%"></div></div>
+        <div class="proj-card-footer">
+          <div class="avatar-stack">${p.stakeholders.slice(0,4).map(s=>avatarEl(s,22)).join('')}</div>
+          <div style="margin-left:auto;font-size:10px;color:var(--muted)">${ptasks.length} task${ptasks.length!==1?'s':''}</div>
+        </div>
+      </div>`;
+    });
+    html += `</div></div>`;
+  });
+  return html;
+}
+
+// ══════════════════════════════════════
+//  GOAL PAGE
+// ══════════════════════════════════════
+function renderGoalPage(){
+  const goal = goalById(state.selectedGoalId);
+  const gProjs = state.projects.filter(p=>p.goalId===goal.id);
+  const ip = gProjs.filter(p=>p.status==='In progress').length;
+  const ns = gProjs.filter(p=>p.status==='Not started').length;
+  const done = gProjs.filter(p=>p.status==='Done').length;
+
+  let html = `<div class="sec-head">
+    <div><div class="sec-title">🎯 ${goal.title}</div><div class="sec-sub">${gProjs.length} projects · ${ip} in progress · owner: ${goal.owner}</div></div>
+    <button class="btn btn-primary btn-sm" onclick="showAddProject()">＋ Add Project</button>
+  </div>
+  <div class="dash-stats" style="grid-template-columns:repeat(3,1fr);margin-bottom:20px">
+    <div class="stat-card"><div class="stat-label">Projects</div><div class="stat-value">${gProjs.length}</div></div>
+    <div class="stat-card"><div class="stat-label">In Progress</div><div class="stat-value" style="color:var(--primary)">${ip}</div></div>
+    <div class="stat-card"><div class="stat-label">Done</div><div class="stat-value" style="color:var(--green)">${done}</div></div>
+  </div>
+  <div class="proj-grid">`;
+
+  gProjs.forEach(p=>{
+    const ptasks = tasksByProject(p.id);
+    const doneT = ptasks.filter(t=>t.status==='Done').length;
+    const pct = ptasks.length?Math.round(doneT/ptasks.length*100):0;
+    const statusCls = p.status==='In progress'?'sd-ip':p.status==='Done'?'sd-done':'sd-ns';
+    html += `<div class="proj-card" onclick="selectProject('${p.id}')">
+      <div class="proj-card-head"><div class="proj-card-title">${p.title}</div>${priorityTag(p.priority)}</div>
+      <div class="flex items-center gap-2 text-xs text-muted mt-1"><span class="sdot ${statusCls}"></span>${p.status}</div>
+      <div class="pbar mt-2"><div class="pfill" style="width:${pct}%"></div></div>
+      <div class="proj-card-footer">
+        <div class="avatar-stack">${p.stakeholders.slice(0,4).map(s=>avatarEl(s,22)).join('')}</div>
+        <div style="margin-left:auto;font-size:10px;color:var(--muted)">${ptasks.length} tasks</div>
+      </div>
+    </div>`;
+  });
+  html += '</div>';
+  return html;
+}
+
+// ══════════════════════════════════════
+//  PROJECT PAGE (all views)
+// ══════════════════════════════════════
+function renderProjectPage(){
+  if(state.view==='kanban') return renderKanban();
+  if(state.view==='list') return renderList();
+  if(state.view==='gantt') return renderGantt();
+  if(state.view==='calendar') return renderCalendar();
+  if(state.view==='docs') return renderDocs();
+  return renderKanban();
+}
+
+// ── KANBAN ──
+function renderKanban(){
+  const pid = state.selectedProjectId;
+  const tasks = tasksByProject(pid);
+  const cols = ['Not started','In progress','Done'];
+  let html = '<div class="kanban">';
+  cols.forEach(col=>{
+    const colTasks = tasks.filter(t=>t.status===col);
+    const dotCls = col==='In progress'?'sd-ip':col==='Done'?'sd-done':'sd-ns';
+    html += `<div class="k-col">
+      <div class="k-col-head">
+        <span class="sdot ${dotCls}"></span>
+        <span class="k-col-title">${col}</span>
+        <span class="k-count">${colTasks.length}</span>
+        <button class="k-add-col" onclick="showAddTask('${col}')">＋</button>
+      </div>
+      <div class="k-cards">`;
+    colTasks.forEach(t=>{
+      html += `<div class="task-card" onclick="openTaskDetail('${t.id}')">
+        <div class="tc-title">${t.title}</div>
+        <div class="tc-meta">
+          ${priorityTag(t.priority)}
+          ${effortTag(t.effort)}
+          ${avatarEl(t.assignee)}
+          <span class="tc-date">${formatDate(t.due)}</span>
+        </div>
+      </div>`;
+    });
+    html += `</div>
+      <div class="k-ghost" onclick="showAddTask('${col}')">＋ Add task</div>
+    </div>`;
+  });
+  // agent hint
+  html += `<div style="width:220px;min-width:220px">
+    <div class="agent-suggest" style="margin:0">
+      <strong>🤖 Agent tip</strong>
+      Have a meeting transcript? Let the agent extract tasks automatically.
+      <br><br>
+      <button class="btn btn-agent btn-sm" style="width:100%;justify-content:center" onclick="showTranscriptUpload()">Upload Transcript</button>
+    </div>
+  </div>`;
+  html += '</div>';
+  return html;
+}
+
+// ── LIST ──
+function renderList(){
+  const tasks = tasksByProject(state.selectedProjectId);
+  let html = `<div class="list-wrap">
+    <table>
+      <thead><tr>
+        <th>Task</th><th>Assignee</th><th>Due</th><th>Priority</th><th>Effort</th><th>Status</th>
+      </tr></thead>
+      <tbody>`;
+  if(!tasks.length){
+    html += `<tr><td colspan="6"><div class="empty"><div class="empty-icon">📋</div><h3>No tasks yet</h3><p>Add tasks to this project</p></div></td></tr>`;
+  }
+  tasks.forEach(t=>{
+    html += `<tr onclick="openTaskDetail('${t.id}')">
+      <td style="font-weight:500">${t.title}</td>
+      <td><div class="flex items-center gap-2">${avatarEl(t.assignee)} ${t.assignee}</div></td>
+      <td style="color:var(--muted)">${formatDate(t.due)}</td>
+      <td>${priorityTag(t.priority)}</td>
+      <td>${effortTag(t.effort)}</td>
+      <td>${statusPill(t.status)}</td>
+    </tr>`;
+  });
+  html += `</tbody></table></div>
+  <div style="margin-top:14px"><button class="btn btn-ghost btn-sm" onclick="showAddTask()">＋ Add Task</button></div>`;
+  return html;
+}
+
+// ── GANTT ──
+function renderGantt(){
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const startM = 0, numM = 6; // Jan–Jun 2026
+  const year = 2026;
+  const totalDays = numM*30;
+  const baseDate = new Date(year,startM,1);
+
+  function dayOffset(dateStr){
+    if(!dateStr) return 0;
+    const d = new Date(dateStr+'T00:00:00');
+    return Math.max(0,Math.round((d-baseDate)/(1000*60*60*24)));
+  }
+  function dayWidth(s,e){
+    const sd=dayOffset(s), ed=dayOffset(e);
+    return Math.max(2,ed-sd);
+  }
+
+  const barColors={'High':'#ef4444','Medium':'#f59e0b','Low':'#10b981','In progress':'#3b82f6','Not started':'#9ca3af','Done':'#10b981'};
+
+  const todayOff = dayOffset('2026-05-15');
+  const todayPct = todayOff/totalDays*100;
+
+  const allProjects = state.projects;
+
+  let html = `<div class="gantt-wrap"><div class="gantt-scroll"><div class="gantt-inner">
+    <div class="g-head-row">
+      <div class="g-head-label">Project</div>
+      <div class="g-months">`;
+  for(let i=0;i<numM;i++){
+    html += `<div class="g-month">${months[(startM+i)%12]}</div>`;
+  }
+  html += `</div></div>`;
+
+  state.goals.forEach(g=>{
+    const gProjs = allProjects.filter(p=>p.goalId===g.id);
+    html += `<div class="g-row g-group-row"><div class="g-group-label">${g.title}</div><div class="g-group-track"></div></div>`;
+    gProjs.forEach(p=>{
+      const off = dayOffset(p.start);
+      const w = dayWidth(p.start,p.end);
+      const pct = off/totalDays*100;
+      const wPct = w/totalDays*100;
+      const col = p.status==='Done'?'#10b981':p.status==='In progress'?'#2563eb':'#9ca3af';
+      html += `<div class="g-row" onclick="selectProject('${p.id}')">
+        <div class="g-label" title="${p.title}">${p.title}</div>
+        <div class="g-track" style="position:relative">
+          <div class="today-line" style="left:${todayPct}%"></div>
+          <div class="g-bar" style="left:${pct}%;width:${Math.max(wPct,3)}%;background:${col}" title="${p.title}: ${p.start} → ${p.end}">
+            ${wPct>8?p.title:''}
+          </div>
+        </div>
+      </div>`;
+    });
+  });
+
+  html += `</div></div></div>
+  <div class="mt-2 text-xs text-muted flex items-center gap-2" style="padding:4px 0">
+    <span style="display:inline-flex;align-items:center;gap:4px"><span style="width:10px;height:10px;background:#2563eb;border-radius:2px;display:inline-block"></span>In progress</span>
+    <span style="display:inline-flex;align-items:center;gap:4px"><span style="width:10px;height:10px;background:#9ca3af;border-radius:2px;display:inline-block"></span>Not started</span>
+    <span style="display:inline-flex;align-items:center;gap:4px"><span style="width:10px;height:10px;background:#10b981;border-radius:2px;display:inline-block"></span>Done</span>
+    <span style="display:inline-flex;align-items:center;gap:4px"><span style="width:2px;height:12px;background:#ef4444;display:inline-block"></span>Today</span>
+  </div>`;
+  return html;
+}
+
+// ── CALENDAR ──
+function renderCalendar(){
+  const tasks = tasksByProject(state.selectedProjectId);
+  const m = state.calMonth;
+  const year = m.getFullYear(), month = m.getMonth();
+  const firstDay = new Date(year,month,1).getDay();
+  const daysInMonth = new Date(year,month+1,0).getDate();
+  const today = new Date(2026,4,15);
+  const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+  let html = `<div class="cal-wrap">
+    <div class="cal-header">
+      <div class="cal-month-title">${months[month]} ${year}</div>
+      <div class="cal-nav">
+        <button class="cal-nav-btn" onclick="calNav(-1)">‹</button>
+        <button class="cal-nav-btn" onclick="calNav(1)">›</button>
+      </div>
+    </div>
+    <div class="cal-grid">`;
+  ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(d=>{ html+=`<div class="cal-day-head">${d}</div>`; });
+
+  // empty cells
+  for(let i=0;i<firstDay;i++){ html+=`<div class="cal-cell"></div>`; }
+
+  for(let d=1;d<=daysInMonth;d++){
+    const isToday = year===today.getFullYear()&&month===today.getMonth()&&d===today.getDate();
+    const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const dayTasks = tasks.filter(t=>t.due===dateStr);
+    html += `<div class="cal-cell">
+      <div class="cal-day-num ${isToday?'today':''}">` + (isToday?`<div class="cal-day-num today">${d}</div>`:d) + `</div>`;
+    dayTasks.forEach(t=>{
+      const bg = t.priority==='High'?'#fee2e2':t.priority==='Medium'?'#fef3c7':'#d1fae5';
+      const col = t.priority==='High'?'#991b1b':t.priority==='Medium'?'#92400e':'#065f46';
+      html += `<div class="cal-task-chip" style="background:${bg};color:${col}" onclick="openTaskDetail('${t.id}')" title="${t.title}">${t.title}</div>`;
+    });
+    html += `</div>`;
+  }
+  html += `</div></div>`;
+  return html;
+}
+
+function calNav(dir){
+  const m = state.calMonth;
+  state.calMonth = new Date(m.getFullYear(), m.getMonth()+dir, 1);
+  renderPage();
+}
+function bindCalendarEvents(){ /* events bound inline */ }
+
+// ── DOCS ──
+function renderDocs(){
+  const docs = docsByProject(state.selectedProjectId);
+  const srcClass = {
+    'Google Drive':'src-drive','Jira':'src-jira','Confluence':'src-confluence',
+    'Slack':'src-slack','Notion':'src-notion'
+  };
+  let html = `<div class="sec-head" style="margin-bottom:14px">
+    <div><div class="sec-title" style="font-size:15px">Docs &amp; Links</div><div class="sec-sub text-sm">Connected resources for this project</div></div>
+    <button class="btn btn-ghost btn-sm" onclick="addDocPrompt()">＋ Add Link</button>
+  </div>
+  <div class="int-bar">
+    <div class="int-pill connected">✓ Google Drive</div>
+    <div class="int-pill connected">✓ Jira</div>
+    <div class="int-pill connected">✓ Confluence</div>
+    <div class="int-pill connected">✓ Slack</div>
+    <div class="int-pill" onclick="toast('Google Calendar connected!','📅')">+ Google Calendar</div>
+    <div class="int-pill" onclick="toast('Notion connected!','📝')">+ Notion</div>
+  </div>
+  <div class="docs-grid">`;
+  if(!docs.length){
+    html += `<div style="grid-column:1/-1" class="empty"><div class="empty-icon">🔗</div><h3>No docs yet</h3><p>Add links to Google Drive, Jira, Confluence, or Slack</p></div>`;
+  }
+  docs.forEach(d=>{
+    const sc = srcClass[d.source]||'src-notion';
+    html += `<div class="doc-card" onclick="toast('Opening ${d.title}...','🔗')">
+      <div class="doc-icon">${d.icon}</div>
+      <div class="doc-title">${d.title}</div>
+      <div class="doc-meta">${d.meta}</div>
+      <div class="doc-source ${sc}">${d.source}</div>
+    </div>`;
+  });
+  // add card
+  html += `<div class="doc-card" style="border-style:dashed;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;min-height:120px" onclick="addDocPrompt()">
+    <div style="font-size:24px;margin-bottom:6px">＋</div>
+    <div class="doc-title" style="text-align:center">Add link</div>
+    <div class="doc-meta" style="text-align:center">Paste any URL</div>
+  </div>`;
+  html += `</div>`;
+  return html;
+}
+
+function addDocPrompt(){
+  const url = prompt('Paste a URL to add (Google Drive, Jira, Confluence, Slack...):');
+  if(!url) return;
+  let source='URL',icon='🔗';
+  if(url.includes('drive.google')) {source='Google Drive';icon='📄';}
+  else if(url.includes('atlassian.net')||url.includes('jira')) {source='Jira';icon='🐛';}
+  else if(url.includes('confluence')) {source='Confluence';icon='📝';}
+  else if(url.includes('slack.com')) {source='Slack';icon='💬';}
+  else if(url.includes('notion.so')) {source='Notion';icon='📓';}
+  state.docs.push({id:uid(),projectId:state.selectedProjectId,title:url.split('/').filter(Boolean).pop()||'Link',type:'url',source,icon,meta:`Added just now · ${source}`});
+  renderPage();
+  toast('Link added!','🔗');
+}
+
+// ══════════════════════════════════════
+//  ALL TASKS VIEW
+// ══════════════════════════════════════
+function renderAllTasks(){
+  let html = `<div class="sec-head">
+    <div><div class="sec-title">All Tasks</div><div class="sec-sub">${state.tasks.length} tasks across all projects</div></div>
+    <button class="btn btn-primary btn-sm" onclick="showAddTask()">＋ New Task</button>
+  </div>
+  <div class="list-wrap"><table>
+    <thead><tr><th>Task</th><th>Project</th><th>Assignee</th><th>Due</th><th>Priority</th><th>Status</th></tr></thead>
+    <tbody>`;
+  const sorted = [...state.tasks].sort((a,b)=>{ const po={High:0,Medium:1,Low:2}; return po[a.priority]-po[b.priority]; });
+  sorted.forEach(t=>{
+    const proj = projectById(t.projectId);
+    html += `<tr onclick="openTaskDetail('${t.id}')">
+      <td style="font-weight:500">${t.title}</td>
+      <td style="color:var(--muted);font-size:12px">${proj?proj.title:'—'}</td>
+      <td><div class="flex items-center gap-2">${avatarEl(t.assignee)} ${t.assignee.split(' ')[0]}</div></td>
+      <td style="color:var(--muted)">${formatDate(t.due)}</td>
+      <td>${priorityTag(t.priority)}</td>
+      <td>${statusPill(t.status)}</td>
+    </tr>`;
+  });
+  html += `</tbody></table></div>`;
+  return html;
+}
+
+// ══════════════════════════════════════
+//  TRANSCRIPTS
+// ══════════════════════════════════════
+function renderTranscripts(){
+  let html = `<div class="sec-head">
+    <div><div class="sec-title">🎙 Transcripts</div><div class="sec-sub">Meeting recordings &amp; agent-extracted insights</div></div>
+    <button class="btn btn-agent" onclick="showTranscriptUpload()">🤖 Process New Transcript</button>
+  </div>
+  <div class="agent-suggest mb-3">
+    <strong>🤖 How the Transcript Agent works</strong>
+    Upload or paste a meeting transcript → the agent reads it → extracts decisions, action items &amp; owners → auto-creates tasks in the linked project → notifies stakeholders via Slack.
+  </div>
+  <div class="transcript-list">`;
+
+  state.transcripts.forEach(tr=>{
+    const proj = projectById(tr.projectId);
+    html += `<div class="tr-card" onclick="openTranscriptDetail('${tr.id}')">
+      <div class="tr-card-head">
+        <div class="tr-icon">🎙</div>
+        <div>
+          <div class="tr-title">${tr.title}</div>
+          <div class="tr-meta">${tr.date} · ${tr.duration} · ${tr.participants.join(', ')}</div>
+          ${proj?`<div class="tr-meta mt-1" style="color:var(--primary)">📁 ${proj.title}</div>`:''}
+        </div>
+      </div>
+      <div class="tr-badges">
+        ${tr.processed?'<span class="agent-badge">🤖 Agent processed</span>':'<span style="font-size:10px;color:var(--muted)">⏳ Processing...</span>'}
+        ${tr.decisions?`<span class="agent-badge decision-badge">📌 ${tr.decisions.length} decision${tr.decisions.length!==1?'s':''}</span>`:''}
+        ${tr.actionItems?`<span class="agent-badge task-badge">✅ ${tr.actionItems.length} task${tr.actionItems.length!==1?'s':''} created</span>`:''}
+      </div>
+    </div>`;
+  });
+
+  if(!state.transcripts.length){
+    html += `<div class="empty"><div class="empty-icon">🎙</div><h3>No transcripts yet</h3><p>Upload your first meeting transcript to let the agent extract tasks</p><br><button class="btn btn-agent" onclick="showTranscriptUpload()">🤖 Process Transcript</button></div>`;
+  }
+  html += `</div>`;
+  return html;
+}
+
+// ══════════════════════════════════════
+//  DASHBOARD
+// ══════════════════════════════════════
+function renderDashboardPage(){
+  const ip = state.projects.filter(p=>p.status==='In progress').length;
+  const ns = state.projects.filter(p=>p.status==='Not started').length;
+  const done = state.projects.filter(p=>p.status==='Done').length;
+  const highT = state.tasks.filter(t=>t.priority==='High').length;
+  const ipT = state.tasks.filter(t=>t.status==='In progress').length;
+
+  let html = `<div class="sec-head">
+    <div><div class="sec-title">📊 Dashboard</div><div class="sec-sub">Overview of all goals, projects &amp; tasks</div></div>
+  </div>
+  <div class="dash-stats">
+    <div class="stat-card"><div class="stat-label">Total Projects</div><div class="stat-value">${state.projects.length}</div><div class="stat-sub">across ${state.goals.length} goals</div></div>
+    <div class="stat-card"><div class="stat-label">In Progress</div><div class="stat-value" style="color:var(--primary)">${ip}</div><div class="stat-sub">${Math.round(ip/state.projects.length*100)}% of projects</div></div>
+    <div class="stat-card"><div class="stat-label">Total Tasks</div><div class="stat-value">${state.tasks.length}</div><div class="stat-sub">${highT} high priority</div></div>
+    <div class="stat-card"><div class="stat-label">Done</div><div class="stat-value" style="color:var(--green)">${done}</div><div class="stat-sub">project${done!==1?'s':''} completed</div></div>
+  </div>`;
+
+  // project status bars
+  html += `<div class="dash-row dash-row-2">
+    <div class="panel">
+      <div class="panel-title">Projects by Status</div>`;
+  [['In progress',ip,'pfill'],['Not started',ns,'pfill-a'],['Done',done,'pfill-g']].forEach(([label,val,cls])=>{
+    const pct = state.projects.length?Math.round(val/state.projects.length*100):0;
+    html += `<div class="mb-2"><div class="flex items-center gap-2 mb-1"><span class="text-sm">${label}</span><span style="margin-left:auto;font-size:12px;font-weight:700">${val}</span></div>
+      <div class="pbar"><div class="${cls}" style="width:${pct}%"></div></div></div>`;
+  });
+  html += `</div>
+    <div class="panel">
+      <div class="panel-title">Tasks by Priority</div>`;
+  const byP = {High:0,Medium:0,Low:0};
+  state.tasks.forEach(t=>{ byP[t.priority]=(byP[t.priority]||0)+1; });
+  [['High','var(--red)'],['Medium','var(--amber)'],['Low','var(--green)']].forEach(([p,col])=>{
+    const pct = state.tasks.length?Math.round(byP[p]/state.tasks.length*100):0;
+    html += `<div class="mb-2"><div class="flex items-center gap-2 mb-1"><span class="text-sm">${p}</span><span style="margin-left:auto;font-size:12px;font-weight:700">${byP[p]}</span></div>
+      <div class="pbar"><div class="pfill" style="width:${pct}%;background:${col}"></div></div></div>`;
+  });
+  html += `</div></div>`;
+
+  // per-goal health
+  html += `<div class="panel" style="margin-bottom:14px"><div class="panel-title">Goal Health</div>`;
+  state.goals.forEach(g=>{
+    const gProjs = state.projects.filter(p=>p.goalId===g.id);
+    const gDone = gProjs.filter(p=>p.status==='Done').length;
+    const gIp = gProjs.filter(p=>p.status==='In progress').length;
+    const pct = gProjs.length?Math.round(gDone/gProjs.length*100):0;
+    html += `<div class="mb-3" style="cursor:pointer" onclick="selectGoal('${g.id}')">
+      <div class="flex items-center gap-2 mb-1">
+        <span style="font-size:13px;font-weight:600">${g.title}</span>
+        <span class="text-xs text-muted" style="margin-left:auto">${gDone}/${gProjs.length} done</span>
+      </div>
+      <div class="pbar" style="height:8px"><div class="pfill" style="width:${pct}%"></div></div>
+    </div>`;
+  });
+  html += `</div>`;
+
+  // recent tasks
+  html += `<div class="panel"><div class="panel-title">Recent Tasks <span>(${state.tasks.slice(0,6).length} shown)</span></div>
+    <div class="list-wrap" style="box-shadow:none"><table><thead><tr>
+      <th>Task</th><th>Project</th><th>Priority</th><th>Status</th>
+    </tr></thead><tbody>`;
+  state.tasks.slice(0,8).forEach(t=>{
+    const proj = projectById(t.projectId);
+    html += `<tr onclick="openTaskDetail('${t.id}')">
+      <td style="font-weight:500">${t.title}</td>
+      <td style="color:var(--muted);font-size:12px">${proj?proj.title:'—'}</td>
+      <td>${priorityTag(t.priority)}</td>
+      <td>${statusPill(t.status)}</td>
+    </tr>`;
+  });
+  html += `</tbody></table></div></div>`;
+  return html;
+}
+
+// ══════════════════════════════════════
+//  DETAIL PANELS
+// ══════════════════════════════════════
+function openTaskDetail(tid){
+  const t = state.tasks.find(t=>t.id===tid);
+  if(!t) return;
+  const proj = projectById(t.projectId);
+  document.getElementById('dp-title').textContent = t.title;
+  document.getElementById('dp-body').innerHTML = `
+    <div class="agent-suggest">
+      <strong>🤖 Agent: Priority Score</strong>
+      Based on deadline proximity + assignee load, this task scores <strong>8.2/10</strong> urgency. Recommended: action this week.
+    </div>
+    <div class="dp-field"><div class="dp-field-label">Status</div><div>${statusPill(t.status)}</div>
+      <div class="flex gap-2 mt-2">
+        ${['Not started','In progress','Done'].map(s=>`<button class="btn btn-ghost btn-sm" onclick="updateTaskStatus('${t.id}','${s}')">${s}</button>`).join('')}
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div class="dp-field"><div class="dp-field-label">Project</div><div class="dp-field-val" style="cursor:pointer;color:var(--primary)" onclick="selectProject('${t.projectId}')">${proj?proj.title:'—'}</div></div>
+    <div class="dp-field"><div class="dp-field-label">Assignee</div><div class="dp-field-val flex items-center gap-2">${avatarEl(t.assignee,26)} ${t.assignee}</div></div>
+    <div class="dp-field"><div class="dp-field-label">Due Date</div><div class="dp-field-val">${formatDate(t.due)}</div></div>
+    <div class="dp-field"><div class="dp-field-label">Priority</div><div class="dp-field-val">${priorityTag(t.priority)}</div></div>
+    <div class="dp-field"><div class="dp-field-label">Effort</div><div class="dp-field-val">${effortTag(t.effort)}</div></div>
+    ${t.notes?`<div class="dp-field"><div class="dp-field-label">Notes</div><div class="dp-field-val text-sm">${t.notes}</div></div>`:''}
+    <div class="divider"></div>
+    <button class="btn btn-danger btn-sm" onclick="deleteTask('${t.id}')">🗑 Delete task</button>
+  `;
+  document.getElementById('detail-panel').classList.add('open');
+}
+
+function openTranscriptDetail(trid){
+  const tr = state.transcripts.find(t=>t.id===trid);
+  if(!tr) return;
+  const proj = projectById(tr.projectId);
+  document.getElementById('dp-title').textContent = '🎙 ' + tr.title;
+  let html = `
+    <div class="dp-field"><div class="dp-field-label">Date</div><div class="dp-field-val">${tr.date}</div></div>
+    <div class="dp-field"><div class="dp-field-label">Duration</div><div class="dp-field-val">${tr.duration}</div></div>
+    <div class="dp-field"><div class="dp-field-label">Participants</div><div class="dp-field-val flex gap-2 flex-wrap mt-1">${tr.participants.map(p=>avatarEl(p,24)).join('')}</div></div>
+    <div class="dp-field"><div class="dp-field-label">Project</div><div class="dp-field-val" style="color:var(--primary);cursor:pointer" onclick="selectProject('${tr.projectId}')">${proj?proj.title:'—'}</div></div>
+    <div class="divider"></div>
+    <div class="agent-box" style="margin:0">
+      <div class="agent-box-title">🤖 Agent Output</div>`;
+  if(tr.decisions && tr.decisions.length){
+    html += `<div class="extracted-section"><div class="extracted-title">📌 Decisions</div>`;
+    tr.decisions.forEach(d=>{ html+=`<div class="extracted-item"><span class="ei-icon">📌</span>${d}</div>`; });
+    html += `</div>`;
+  }
+  if(tr.actionItems && tr.actionItems.length){
+    html += `<div class="extracted-section"><div class="extracted-title">✅ Tasks Created</div>`;
+    tr.actionItems.forEach(a=>{ html+=`<div class="extracted-item"><span class="ei-icon">✅</span>${a}</div>`; });
+    html += `</div>`;
+  }
+  html += `</div>`;
+  document.getElementById('dp-body').innerHTML = html;
+  document.getElementById('detail-panel').classList.add('open');
+}
+
+function closeDetail(){
+  document.getElementById('detail-panel').classList.remove('open');
+}
+
+function updateTaskStatus(tid, newStatus){
+  const t = state.tasks.find(t=>t.id===tid);
+  if(t){ t.status = newStatus; }
+  openTaskDetail(tid);
+  renderPage();
+  toast(`Status updated to "${newStatus}"`, '✅');
+}
+
+function deleteTask(tid){
+  if(!confirm('Delete this task?')) return;
+  state.tasks = state.tasks.filter(t=>t.id!==tid);
+  closeDetail();
+  renderPage();
+  toast('Task deleted','🗑');
+}
+
+// ══════════════════════════════════════
+//  MODALS
+// ══════════════════════════════════════
+let currentTaskAssignee = 'Ivy Ng';
+let currentProjStakeholders = [];
+
+function renderStakeholderChips(){
+  const el = document.getElementById('p-stakeholder-chips');
+  if(!el) return;
+  if(!currentProjStakeholders.length){
+    el.innerHTML='<span class="text-xs text-muted" id="p-sth-placeholder">Click to add stakeholders…</span>';
+    return;
+  }
+  el.innerHTML = currentProjStakeholders.map(n=>`<div style="display:flex;align-items:center;gap:4px;background:#eff6ff;border-radius:20px;padding:3px 8px 3px 4px;font-size:11px;font-weight:500;color:var(--primary)">${avatarEl(n,18)} ${n}</div>`).join('');
+}
+
+function showAddTask(defaultStatus){
+  currentTaskAssignee = 'Ivy Ng';
+  const sel = document.getElementById('t-project');
+  sel.innerHTML = '<option value="">— Select project —</option>';
+  state.projects.forEach(p=>{ sel.innerHTML+=`<option value="${p.id}" ${p.id===state.selectedProjectId?'selected':''}>${p.title}</option>`; });
+  const btn = document.getElementById('t-assignee-btn');
+  if(btn) btn.innerHTML = avatarEl('Ivy Ng') + ' Ivy Ng';
+  document.getElementById('t-due').value = '';
+  document.getElementById('modal-task').classList.add('open');
+}
+
+function showAddProject(){
+  currentProjStakeholders = [];
+  const sel = document.getElementById('p-goal');
+  sel.innerHTML = '<option value="">— Select goal —</option>';
+  state.goals.forEach(g=>{ sel.innerHTML+=`<option value="${g.id}" ${g.id===state.selectedGoalId?'selected':''}>${g.title}</option>`; });
+  document.getElementById('p-start').value = '';
+  document.getElementById('p-end').value = '';
+  renderStakeholderChips();
+  document.getElementById('modal-project').classList.add('open');
+}
+
+function showAddGoal(){
+  document.getElementById('modal-goal').classList.add('open');
+}
+
+function showTranscriptUpload(){
+  const sel = document.getElementById('tr-project');
+  sel.innerHTML = '<option value="">— Select project —</option>';
+  state.projects.forEach(p=>{ sel.innerHTML+=`<option value="${p.id}" ${p.id===state.selectedProjectId?'selected':''}>${p.title}</option>`; });
+  document.getElementById('tr-text').value = '';
+  document.getElementById('tr-title').value = '';
+  document.getElementById('agent-processing-area').innerHTML = '';
+  document.getElementById('tr-actions').style.display = 'flex';
+  document.getElementById('modal-transcript').classList.add('open');
+}
+
+function closeModal(id){
+  document.getElementById(id).classList.remove('open');
+}
+
+// close on overlay click
+document.querySelectorAll('.modal-overlay').forEach(el=>{
+  el.addEventListener('click', function(e){ if(e.target===this) this.classList.remove('open'); });
+});
+
+function createTask(){
+  const title = document.getElementById('t-title').value.trim();
+  if(!title){ alert('Please enter a task title'); return; }
+  const newTask = {
+    id: uid(),
+    projectId: document.getElementById('t-project').value || state.selectedProjectId || state.projects[0].id,
+    title,
+    assignee: currentTaskAssignee || 'Ivy Ng',
+    due: document.getElementById('t-due').value,
+    status: 'Not started',
+    priority: document.getElementById('t-priority').value,
+    effort: document.getElementById('t-effort').value,
+    notes: document.getElementById('t-notes').value,
+  };
+  state.tasks.push(newTask);
+  activityFeed.unshift({id:uid(),userId:'u1',action:'created task',target:newTask.title,targetType:'task',projectId:newTask.projectId,time:'just now'});
+  closeModal('modal-task');
+  renderSidebar();
+  renderPage();
+  toast(`Task created and assigned to ${newTask.assignee}!`,'✅');
+  document.getElementById('t-title').value='';
+}
+
+function createProject(){
+  const title = document.getElementById('p-title').value.trim();
+  if(!title){ alert('Please enter a project name'); return; }
+  const stakeholders = currentProjStakeholders.length ? currentProjStakeholders : [];
+  const newProj = {
+    id: uid(),
+    goalId: document.getElementById('p-goal').value || state.goals[0].id,
+    title,
+    priority: document.getElementById('p-priority').value,
+    status: document.getElementById('p-status').value,
+    stakeholders,
+    start: document.getElementById('p-start').value || '2026-05-15',
+    end: document.getElementById('p-end').value || '2026-06-30',
+  };
+  state.projects.push(newProj);
+  closeModal('modal-project');
+  renderSidebar();
+  renderPage();
+  toast('Project created!','📁');
+  document.getElementById('p-title').value='';
+}
+
+function createGoal(){
+  const title = document.getElementById('g-title').value.trim();
+  if(!title){ alert('Please enter a goal title'); return; }
+  state.goals.push({id:uid(), title, owner:document.getElementById('g-owner').value, targetDate:document.getElementById('g-target').value, description:document.getElementById('g-desc').value});
+  closeModal('modal-goal');
+  renderSidebar();
+  renderPage();
+  toast('Goal created!','🎯');
+  document.getElementById('g-title').value=''; document.getElementById('g-desc').value='';
+}
+
+// ══════════════════════════════════════
+//  TRANSCRIPT AGENT
+// ══════════════════════════════════════
+function runTranscriptAgent(){
+  const text = document.getElementById('tr-text').value.trim();
+  const title = document.getElementById('tr-title').value.trim() || 'Untitled Meeting';
+  const pid = document.getElementById('tr-project').value;
+  if(!text){ alert('Please paste a transcript'); return; }
+
+  document.getElementById('tr-actions').style.display = 'none';
+  const area = document.getElementById('agent-processing-area');
+  area.innerHTML = `<div class="agent-box">
+    <div class="agent-box-title"><div class="spinner"></div>Agent processing transcript...</div>
+    <div id="agent-steps"></div>
+  </div>`;
+
+  const steps = [
+    {delay:600, icon:'✓', text:'Reading transcript…'},
+    {delay:1400, icon:'✓', text:'Identifying participants and context…'},
+    {delay:2200, icon:'✓', text:'Extracting decisions made…'},
+    {delay:3000, icon:'✓', text:'Identifying action items and owners…'},
+    {delay:3800, icon:'✓', text:'Creating tasks in project…'},
+    {delay:4600, icon:'✓', text:'Done! Tasks created and team notified via Slack.'},
+  ];
+
+  steps.forEach(({delay,icon,text})=>{
+    setTimeout(()=>{
+      const stepsEl = document.getElementById('agent-steps');
+      if(!stepsEl) return;
+      const el = document.createElement('div');
+      el.className = 'agent-step show';
+      el.innerHTML = `<span class="check">${icon}</span> ${text}`;
+      stepsEl.appendChild(el);
+    }, delay);
+  });
+
+  // parse basic decisions and actions from text
+  setTimeout(()=>{
+    const decisions = [];
+    const actions = [];
+    const lines = text.split('\n');
+    lines.forEach(line=>{
+      const l = line.toLowerCase();
+      if(l.includes('decision:')||l.includes('agreed:')||l.includes('decided:')) decisions.push(line.replace(/^(decision|agreed|decided):\s*/i,''));
+      else if(l.includes('action:')||l.includes('todo:')||l.includes('will ')||l.includes('to ')||l.includes('needs to')||l.includes('should')) actions.push(line.trim());
+    });
+
+    // fallback
+    if(!decisions.length) decisions.push('Team aligned on priorities for this project');
+    if(!actions.length) actions.push('Follow-up on agreed items — ' + (document.getElementById('t-assignee')?.value||'Team'));
+
+    // create tasks in state
+    const createdTasks = actions.slice(0,3).map(a=>({
+      id:uid(), projectId:pid||state.projects[0].id,
+      title: a.slice(0,80),
+      assignee:'Ivy Ng', due:'2026-05-22',
+      status:'Not started', priority:'Medium', effort:'Average',
+      fromTranscript:true,
+    }));
+    createdTasks.forEach(t=>state.tasks.push(t));
+
+    const newTr = {
+      id:uid(), projectId:pid||state.projects[0].id,
+      title, date:new Date().toISOString().slice(0,10),
+      duration:'—', participants:['Ivy Ng'],
+      processed:true,
+      decisions: decisions.slice(0,3),
+      actionItems: createdTasks.map(t=>`${t.title} — Ivy Ng`),
+    };
+    state.transcripts.push(newTr);
+
+    const area2 = document.getElementById('agent-processing-area');
+    if(!area2) return;
+
+    let extractedHTML = `<div class="extracted-section"><div class="extracted-title">📌 Decisions found</div>`;
+    decisions.slice(0,3).forEach(d=>{ extractedHTML+=`<div class="extracted-item"><span class="ei-icon">📌</span>${d}</div>`; });
+    extractedHTML += `</div><div class="extracted-section"><div class="extracted-title">✅ Tasks created (${createdTasks.length})</div>`;
+    createdTasks.forEach(t=>{ extractedHTML+=`<div class="extracted-item"><span class="ei-icon">✅</span>${t.title}</div>`; });
+    extractedHTML += `</div>`;
+
+    area2.innerHTML = `<div class="agent-box">
+      <div class="agent-box-title">🤖 Agent Complete</div>
+      ${extractedHTML}
+      <div class="mt-3 flex gap-2">
+        <button class="btn btn-primary btn-sm" onclick="closeModal('modal-transcript');navigate('transcripts')">View Transcripts</button>
+        <button class="btn btn-ghost btn-sm" onclick="closeModal('modal-transcript')">Close</button>
+      </div>
+    </div>`;
+
+    renderSidebar();
+    toast(`${createdTasks.length} task${createdTasks.length!==1?'s':''} created from transcript!`,'🤖');
+  }, 5000);
+}
+
+// ══════════════════════════════════════
+//  SLACK INBOX
+// ══════════════════════════════════════
+const slackMessages = [
+  {id:'sm1',from:'Ray Tran',avatar:'RT',channel:'#lc-migration',time:'Today 9:14am',text:'Can someone make sure we set up the Braze delivered ID tracking before end of month? Feels like it keeps slipping.',suggestedTask:'Set up Braze delivered ID tracking',suggestedProject:'p1',converted:false},
+  {id:'sm2',from:'Ally Lasley',avatar:'AL',channel:'#product-comms',time:'Today 10:02am',text:'Reminder that the AI-Assistant admin email still needs to go out with A/B test variant — Ivy can you confirm the copy is locked?',suggestedTask:'Confirm and lock admin email copy (A/B)',suggestedProject:'p9',converted:false},
+  {id:'sm3',from:'Jonathan Teo',avatar:'JT',channel:'#lc-cowork',time:'Yesterday 4:55pm',text:'We need to document the Claude Cowork workflow steps before the next sprint — who can own the write-up?',suggestedTask:'Document Claude Cowork workflow steps',suggestedProject:'p5',converted:false},
+  {id:'sm4',from:'Kristina Krause',avatar:'KK',channel:'#sc-care-program',time:'Yesterday 2:30pm',text:'Slides for the SC Care Program need reviewing before we send to stakeholders. Can Ivy take a look by Thursday?',suggestedTask:'Review SC Care Program slides',suggestedProject:'p17',converted:false},
+];
+
+function renderSlackInbox(){
+  let html = `
+  <div class="sec-head">
+    <div><div class="sec-title">💬 Slack Inbox</div><div class="sec-sub">Messages flagged for task creation — via Slack Workflow</div></div>
+    <button class="btn btn-ghost btn-sm" onclick="toast('Opening Slack Workflow Builder…','💬')">⚙ Configure Workflow</button>
+  </div>
+
+  <div class="agent-suggest mb-3">
+    <strong>💬 How it works</strong>
+    In Slack, hover any message → click the ⚡ shortcut → "Create Scope Task". A modal appears pre-filled with the message text. Once submitted, the task lands here for you to review, assign &amp; confirm before it goes into the project.
+    <br><br>
+    <span style="font-size:11px;opacity:.8">Backend: Slack Bolt app (Node.js) · OAuth scopes: <code>commands</code>, <code>chat:write</code>, <code>channels:read</code>, <code>messages.channels:read</code></span>
+  </div>
+
+  <div class="panel mb-3" style="display:flex;align-items:center;gap:14px;padding:12px 16px">
+    <div style="font-size:22px">💬</div>
+    <div>
+      <div style="font-size:13px;font-weight:700">SafetyCulture Workspace</div>
+      <div class="text-xs text-muted">Connected · safetyculture.slack.com · 3 channels monitored</div>
+    </div>
+    <span style="margin-left:auto" class="tag tag-done">● Connected</span>
+  </div>
+
+  <div style="font-size:13px;font-weight:700;margin-bottom:10px">Pending — ${slackMessages.filter(m=>!m.converted).length} messages awaiting review</div>
+  <div style="display:flex;flex-direction:column;gap:10px" id="slack-msg-list">`;
+
+  slackMessages.forEach(m=>{
+    const bg = avatarColor(m.from);
+    html += `<div class="panel" id="slackmsg-${m.id}" style="padding:14px 16px;${m.converted?'opacity:.5':''}">
+      <div style="display:flex;align-items:flex-start;gap:10px">
+        <div class="avatar" style="background:${bg};width:32px;height:32px;font-size:11px;flex-shrink:0">${m.avatar}</div>
+        <div style="flex:1">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+            <span style="font-size:13px;font-weight:700">${m.from}</span>
+            <span class="text-xs text-muted">${m.channel}</span>
+            <span class="text-xs text-muted" style="margin-left:auto">${m.time}</span>
+          </div>
+          <div style="font-size:13px;color:var(--text);line-height:1.5;margin-bottom:10px">"${m.text}"</div>
+          ${m.converted ? `<span class="tag tag-done">✓ Task created</span>` : `
+          <div style="background:#f9fafb;border:1.5px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:10px">
+            <div class="text-xs text-muted mb-1">🤖 Suggested task</div>
+            <div style="font-size:13px;font-weight:600;margin-bottom:4px">${m.suggestedTask}</div>
+            <div class="text-xs text-muted">Project: ${(projectById(m.suggestedProject)||{title:'—'}).title}</div>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-primary btn-sm" onclick="convertSlackMessage('${m.id}')">✅ Create Task</button>
+            <button class="btn btn-ghost btn-sm" onclick="editSlackTask('${m.id}')">✏ Edit first</button>
+            <button class="btn btn-ghost btn-sm" onclick="dismissSlack('${m.id}')">✕ Dismiss</button>
+          </div>`}
+        </div>
+      </div>
+    </div>`;
+  });
+
+  html += `</div>
+  <div class="divider"></div>
+  <div class="panel" style="background:var(--bg)">
+    <div class="panel-title">⚙ Slack Workflow Setup Guide</div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      ${[
+        ['1','Install Scope Slack App','Add to your Slack workspace via /install. Requires admin approval.','var(--primary-l)'],
+        ['2','Enable Message Shortcut','In Slack App settings → Interactivity → add shortcut "Create Scope Task" on messages.','var(--amber-l)'],
+        ['3','Configure webhook','Point the shortcut payload to POST /api/slack/actions on your backend.','var(--green-l)'],
+        ['4','Map channels to projects','In Scope Settings → Slack → assign #channels to default projects for auto-routing.','var(--purple-l)'],
+      ].map(([n,title,desc,bg])=>`
+        <div style="display:flex;align-items:flex-start;gap:10px;padding:10px 12px;background:${bg};border-radius:8px">
+          <div style="width:22px;height:22px;border-radius:50%;background:var(--text);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0">${n}</div>
+          <div><div style="font-size:12px;font-weight:700">${title}</div><div class="text-xs text-muted mt-1">${desc}</div></div>
+        </div>`).join('')}
+    </div>
+  </div>`;
+  return html;
+}
+
+function convertSlackMessage(mid){
+  const m = slackMessages.find(x=>x.id===mid);
+  if(!m) return;
+  state.tasks.push({id:uid(),projectId:m.suggestedProject,title:m.suggestedTask,assignee:'Ivy Ng',due:'2026-05-22',status:'Not started',priority:'Medium',effort:'Average',source:'slack'});
+  m.converted = true;
+  document.getElementById('cnt-slack').textContent = slackMessages.filter(x=>!x.converted).length;
+  renderSidebar();
+  document.getElementById('cnt-tasks').textContent = state.tasks.length;
+  const el = document.getElementById('slackmsg-'+mid);
+  if(el) el.innerHTML = el.innerHTML.replace(/Pending.*awaiting/,'');
+  renderPage();
+  toast('Task created from Slack message!','✅');
+}
+function editSlackTask(mid){
+  const m = slackMessages.find(x=>x.id===mid);
+  if(!m) return;
+  const sel = document.getElementById('t-project');
+  if(sel){ sel.innerHTML='<option value="">— Select project —</option>'; state.projects.forEach(p=>{ sel.innerHTML+=`<option value="${p.id}" ${p.id===m.suggestedProject?'selected':''}>${p.title}</option>`; }); }
+  document.getElementById('t-title').value = m.suggestedTask;
+  document.getElementById('modal-task').classList.add('open');
+}
+function dismissSlack(mid){
+  const m = slackMessages.find(x=>x.id===mid);
+  if(m) m.converted = true;
+  renderPage();
+  toast('Message dismissed','✕');
+}
+
+// ══════════════════════════════════════
+//  GOOGLE CALENDAR INTEGRATION
+// ══════════════════════════════════════
+const calEvents = [
+  {id:'ce1',title:'LC Team Standup',date:'2026-05-15',time:'9:00–9:30am',attendees:['Ivy Ng','Ray Tran','Jonathan Teo','Sally Yang'],suggestedProject:'p5',matchScore:92,assignedProject:null,gcalId:'abc123'},
+  {id:'ce2',title:'Customer.io Migration Review',date:'2026-05-15',time:'11:00–11:45am',attendees:['Ivy Ng','Ray Tran','Eudoria Sin'],suggestedProject:'p1',matchScore:98,assignedProject:null,gcalId:'abc124'},
+  {id:'ce3',title:'AI-Assistant OEA Sync — Ally',date:'2026-05-16',time:'2:00–2:30pm',attendees:['Ivy Ng','Ally Lasley'],suggestedProject:'p9',matchScore:95,assignedProject:'p9',gcalId:'abc125'},
+  {id:'ce4',title:'SC Care Program — Stakeholder Review',date:'2026-05-19',time:'10:00–11:00am',attendees:['Ivy Ng','Kristina Krause'],suggestedProject:'p17',matchScore:91,assignedProject:null,gcalId:'abc126'},
+  {id:'ce5',title:'1:1 with Jonathan',date:'2026-05-20',time:'3:00–3:30pm',attendees:['Ivy Ng','Jonathan Teo'],suggestedProject:null,matchScore:0,assignedProject:null,gcalId:'abc127'},
+];
+
+function renderCalendarIntegration(){
+  const today = calEvents.filter(e=>e.date==='2026-05-15');
+  const upcoming = calEvents.filter(e=>e.date>'2026-05-15');
+
+  let html = `
+  <div class="sec-head">
+    <div><div class="sec-title">📅 Google Calendar</div><div class="sec-sub">Meetings auto-matched to projects — powered by AI</div></div>
+    <button class="btn btn-ghost btn-sm" onclick="toast('Opening Google OAuth…','📅')">+ Connect Calendar</button>
+  </div>
+
+  <div class="agent-suggest mb-3">
+    <strong>🤖 How it works</strong>
+    Google Calendar sends a push notification to the backend when events are created or updated. An agent reads the event title, description &amp; attendees, then matches it to the most relevant project using keyword + attendee matching. You can confirm, override, or dismiss each suggestion.
+    <br><br>
+    <span style="font-size:11px;opacity:.8">API: Google Calendar API v3 · Push notifications via <code>events.watch</code> · OAuth2 scopes: <code>calendar.readonly</code></span>
+  </div>
+
+  <div class="panel mb-3" style="display:flex;align-items:center;gap:14px;padding:12px 16px">
+    <div style="font-size:22px">📅</div>
+    <div>
+      <div style="font-size:13px;font-weight:700">ivy.ng@safetyculture.io</div>
+      <div class="text-xs text-muted">Google Calendar · syncing every 5 min · ${calEvents.length} events this week</div>
+    </div>
+    <span style="margin-left:auto" class="tag tag-done">● Connected</span>
+  </div>
+
+  <div style="font-size:13px;font-weight:700;margin-bottom:10px">Today — ${today[0]?.date||'15 May 2026'}</div>
+  <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:20px">`;
+
+  calEvents.forEach(ev=>{
+    const proj = ev.assignedProject ? projectById(ev.assignedProject) : null;
+    const suggested = ev.suggestedProject ? projectById(ev.suggestedProject) : null;
+    const isToday = ev.date==='2026-05-15';
+
+    html += `<div class="panel" style="padding:14px 16px;border-left:3px solid ${ev.assignedProject?'var(--green)':isToday?'var(--primary)':'var(--border)'}">
+      <div style="display:flex;align-items:flex-start;gap:10px">
+        <div style="text-align:center;min-width:44px">
+          <div style="font-size:18px">📅</div>
+          <div class="text-xs text-muted" style="margin-top:2px">${ev.time.split('–')[0]}</div>
+        </div>
+        <div style="flex:1">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+            <span style="font-size:13px;font-weight:700">${ev.title}</span>
+            <span class="text-xs text-muted">${ev.time}</span>
+            ${!isToday?`<span class="text-xs text-muted">${ev.date}</span>`:''}
+          </div>
+          <div class="flex gap-2 mb-2" style="flex-wrap:wrap">
+            ${ev.attendees.map(a=>`<div class="flex items-center gap-1 text-xs text-muted">${avatarEl(a,18)} ${a.split(' ')[0]}</div>`).join('')}
+          </div>
+
+          ${ev.assignedProject ? `
+            <div class="flex items-center gap-2 text-sm" style="color:var(--green)">
+              <span>✓</span>
+              <span style="font-weight:600">Assigned: ${proj?.title}</span>
+              <button class="btn btn-ghost btn-sm" style="margin-left:auto;font-size:10px" onclick="unassignCalEvent('${ev.id}')">Change</button>
+            </div>
+            <button class="btn btn-agent btn-sm mt-2" onclick="createTranscriptFromCal('${ev.id}')">🤖 Upload transcript for this meeting</button>
+          ` : ev.suggestedProject ? `
+            <div style="background:#f9fafb;border:1.5px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:10px">
+              <div class="flex items-center gap-2 mb-1">
+                <span class="text-xs text-muted">🤖 AI-matched project</span>
+                <span style="margin-left:auto;font-size:10px;color:var(--green);font-weight:700">${ev.matchScore}% confidence</span>
+              </div>
+              <div style="font-size:13px;font-weight:600">${suggested?.title}</div>
+            </div>
+            <div class="flex gap-2" style="flex-wrap:wrap">
+              <button class="btn btn-primary btn-sm" onclick="assignCalEvent('${ev.id}','${ev.suggestedProject}')">✓ Confirm</button>
+              <button class="btn btn-ghost btn-sm" onclick="overrideCalEvent('${ev.id}')">📁 Choose project</button>
+              <button class="btn btn-ghost btn-sm" onclick="dismissCalEvent('${ev.id}')">✕ Not related</button>
+            </div>
+          ` : `
+            <div class="flex items-center gap-2 text-xs text-muted">
+              <span>No project match found</span>
+              <button class="btn btn-ghost btn-sm" onclick="overrideCalEvent('${ev.id}')">Assign manually</button>
+            </div>
+          `}
+        </div>
+      </div>
+    </div>`;
+  });
+
+  html += `</div>
+  <div class="panel" style="background:var(--bg)">
+    <div class="panel-title">⚙ Calendar Integration Setup</div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      ${[
+        ['1','Google OAuth2','User authorises via Google OAuth. Backend stores refresh token securely. Scopes: calendar.readonly.','var(--primary-l)'],
+        ['2','Push notifications','Call <code>events.watch</code> with a webhook URL. Google sends a POST when any event changes (new meeting, update, cancellation).','var(--amber-l)'],
+        ['3','AI project matching','On each new/updated event: extract title + description + attendee emails → run against project names + stakeholder lists → score matches → surface top result above 80% confidence.','var(--purple-l)'],
+        ['4','Post-meeting trigger','When meeting end time passes: auto-prompt to upload transcript. If Google Meet was used and recording exists in Drive, fetch it automatically.','var(--green-l)'],
+      ].map(([n,title,desc,bg])=>`
+        <div style="display:flex;align-items:flex-start;gap:10px;padding:10px 12px;background:${bg};border-radius:8px">
+          <div style="width:22px;height:22px;border-radius:50%;background:var(--text);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0">${n}</div>
+          <div><div style="font-size:12px;font-weight:700">${title}</div><div class="text-xs text-muted mt-1">${desc}</div></div>
+        </div>`).join('')}
+    </div>
+  </div>`;
+  return html;
+}
+
+function assignCalEvent(eid, pid){
+  const ev = calEvents.find(e=>e.id===eid);
+  if(ev){ ev.assignedProject=pid; }
+  renderPage();
+  toast('Meeting assigned to project!','📅');
+}
+function unassignCalEvent(eid){
+  const ev = calEvents.find(e=>e.id===eid);
+  if(ev){ ev.assignedProject=null; }
+  renderPage();
+}
+function dismissCalEvent(eid){
+  const ev = calEvents.find(e=>e.id===eid);
+  if(ev){ ev.suggestedProject=null; ev.matchScore=0; }
+  renderPage();
+}
+function overrideCalEvent(eid){
+  const pid = prompt('Enter project name (or select from list):\n'+state.projects.map((p,i)=>`${i+1}. ${p.title}`).join('\n'));
+  if(!pid) return;
+  const matched = state.projects.find(p=>p.title.toLowerCase().includes(pid.toLowerCase()));
+  if(matched){ assignCalEvent(eid, matched.id); }
+  else toast('No matching project found','⚠');
+}
+function createTranscriptFromCal(eid){
+  const ev = calEvents.find(e=>e.id===eid);
+  const sel = document.getElementById('tr-project');
+  if(sel){ sel.innerHTML='<option value="">— Select project —</option>'; state.projects.forEach(p=>{ sel.innerHTML+=`<option value="${p.id}" ${p.id===ev?.assignedProject?'selected':''}>${p.title}</option>`; }); }
+  document.getElementById('tr-title').value = ev?.title || '';
+  document.getElementById('agent-processing-area').innerHTML='';
+  document.getElementById('tr-actions').style.display='flex';
+  document.getElementById('modal-transcript').classList.add('open');
+}
+
+// ══════════════════════════════════════
+//  VOICE MEMO TRANSCRIBER
+// ══════════════════════════════════════
+const voiceMemos = [
+  {id:'vm1',title:'Quick update — Global Nav handover notes',date:'2026-05-14',duration:'3:42',size:'4.1 MB',status:'done',projectId:'p16',transcript:'Spoke with Jacqui today. Key points: the in-app needs to be turned off by end of month, and she needs a write-up doc from me outlining the nav changes. Also flagged that the Global Nav comms should go out before the UI ships.',decisions:['Turn off in-app by 31 March','Write-up doc needed before release'],actionItems:['Create write-up documentation — Ivy','Turn off in-app — Ivy']},
+  {id:'vm2',title:'EdApp migration checklist run-through',date:'2026-05-15',duration:'5:15',size:'5.8 MB',status:'processing',projectId:'p10',transcript:null,decisions:null,actionItems:null},
+];
+
+let dropZoneActive = false;
+
+function renderVoiceMemo(){
+  let html = `
+  <div class="sec-head">
+    <div><div class="sec-title">🎤 Voice Memos</div><div class="sec-sub">Record on Mac → auto-transcribe → agent extracts tasks</div></div>
+    <button class="btn btn-agent" onclick="simulateVoiceDrop()">🎤 Simulate new recording</button>
+  </div>
+
+  <div class="agent-suggest mb-3">
+    <strong>🤖 How it works</strong>
+    Record a voice memo on your Mac → the file is auto-watched from your Voice Memos iCloud folder → Scope picks it up → sends to Whisper API for transcription → runs through the Transcript Agent to extract tasks and decisions.
+    <br><br>
+    <span style="font-size:11px;opacity:.8">Transcription: OpenAI Whisper API (<code>/v1/audio/transcriptions</code>) · Watch path: <code>~/Library/Group Containers/group.com.apple.VoiceMemos.shared/Recordings/</code></span>
+  </div>
+
+  <div class="panel mb-3" style="padding:12px 16px">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+      <div style="font-size:22px">🎤</div>
+      <div>
+        <div style="font-size:13px;font-weight:700">Mac Voice Memos — iCloud Sync</div>
+        <div class="text-xs text-muted">Watching: ~/Library/Group Containers/…/VoiceMemos/Recordings</div>
+      </div>
+      <span style="margin-left:auto" class="tag tag-done">● Watching</span>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:12px">
+      <div style="background:#f9fafb;border-radius:8px;padding:10px 12px;text-align:center">
+        <div style="font-size:20px;font-weight:800">${voiceMemos.length}</div>
+        <div class="text-xs text-muted">Total recordings</div>
+      </div>
+      <div style="background:#f9fafb;border-radius:8px;padding:10px 12px;text-align:center">
+        <div style="font-size:20px;font-weight:800;color:var(--green)">${voiceMemos.filter(v=>v.status==='done').length}</div>
+        <div class="text-xs text-muted">Transcribed</div>
+      </div>
+      <div style="background:#f9fafb;border-radius:8px;padding:10px 12px;text-align:center">
+        <div style="font-size:20px;font-weight:800;color:var(--amber)">${voiceMemos.filter(v=>v.status==='processing').length}</div>
+        <div class="text-xs text-muted">Processing</div>
+      </div>
+    </div>
+
+    <!-- Drop zone -->
+    <div id="vm-dropzone" style="border:2px dashed #d1d5db;border-radius:10px;padding:24px;text-align:center;cursor:pointer;transition:all .2s;background:#fafafa"
+      ondragover="vmDragOver(event)" ondragleave="vmDragLeave(event)" ondrop="vmDrop(event)" onclick="simulateVoiceDrop()">
+      <div style="font-size:28px;margin-bottom:8px">🎤</div>
+      <div style="font-size:13px;font-weight:600;color:var(--text)">Drop a .m4a / .mp3 / .wav file here</div>
+      <div class="text-xs text-muted mt-1">or click to browse · Voice Memos exports .m4a by default</div>
+    </div>
+  </div>
+
+  <div style="font-size:13px;font-weight:700;margin-bottom:10px">Recordings (${voiceMemos.length})</div>
+  <div style="display:flex;flex-direction:column;gap:10px" id="vm-list">`;
+
+  voiceMemos.forEach(vm=>{
+    const proj = projectById(vm.projectId);
+    html += renderVMCard(vm, proj);
+  });
+
+  html += `</div>
+  <div class="divider"></div>
+  <div class="panel" style="background:var(--bg)">
+    <div class="panel-title">⚙ Setup Guide — Mac Voice Memos Integration</div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      ${[
+        ['Option A','Mac Shortcuts (no-code)','Create a Mac Shortcut: trigger = "Voice Memo saved" → action = "Copy file to Scope watch folder" → Scope backend picks it up via folder watcher (chokidar). Ready in 5 minutes.','var(--primary-l)'],
+        ['Option B','Direct iCloud path (developer)','Backend uses a filesystem watcher (<code>chokidar</code> on Node) pointed at the VoiceMemos iCloud path. New .m4a files are picked up automatically. Requires Full Disk Access permission.','var(--amber-l)'],
+        ['Option C','Manual export + drag & drop','User exports from Voice Memos app → drags file into Scope. Simplest to build. Works on all platforms. Add to prototype first.','var(--green-l)'],
+        ['Transcription','OpenAI Whisper API','POST the audio file to <code>https://api.openai.com/v1/audio/transcriptions</code> with model=whisper-1. Returns a text transcript in seconds. Then feed that straight into the Transcript Agent.','var(--purple-l)'],
+      ].map(([n,title,desc,bg])=>`
+        <div style="display:flex;align-items:flex-start;gap:10px;padding:10px 12px;background:${bg};border-radius:8px">
+          <div style="min-width:60px;font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;padding-top:2px">${n}</div>
+          <div><div style="font-size:12px;font-weight:700">${title}</div><div class="text-xs text-muted mt-1">${desc}</div></div>
+        </div>`).join('')}
+    </div>
+  </div>`;
+  return html;
+}
+
+function renderVMCard(vm, proj){
+  if(vm.status==='processing'){
+    return `<div class="panel" id="vmcard-${vm.id}" style="padding:14px 16px">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+        <div style="width:38px;height:38px;border-radius:8px;background:var(--purple-l);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0">🎤</div>
+        <div style="flex:1">
+          <div style="font-size:13px;font-weight:600">${vm.title}</div>
+          <div class="text-xs text-muted">${vm.date} · ${vm.duration} · ${vm.size}</div>
+          ${proj?`<div class="text-xs" style="color:var(--primary);margin-top:2px">📁 ${proj.title}</div>`:''}
+        </div>
+        <span class="agent-badge"><div class="spinner" style="width:10px;height:10px"></div> Transcribing…</span>
+      </div>
+      <div style="background:#f3f4f6;border-radius:8px;padding:10px 12px">
+        <div class="text-xs text-muted mb-1">Whisper API — in progress</div>
+        <div class="pbar"><div class="pfill pfill-a" style="width:60%;animation:progress 2s linear infinite alternate"></div></div>
+      </div>
+    </div>`;
+  }
+  return `<div class="tr-card" onclick="openVMDetail('${vm.id}')">
+    <div class="tr-card-head">
+      <div class="tr-icon">🎤</div>
+      <div style="flex:1">
+        <div class="tr-title">${vm.title}</div>
+        <div class="tr-meta">${vm.date} · ${vm.duration} · ${vm.size}</div>
+        ${proj?`<div class="text-xs mt-1" style="color:var(--primary)">📁 ${proj.title}</div>`:''}
+      </div>
+    </div>
+    <div class="tr-badges">
+      <span class="agent-badge">🤖 Transcribed</span>
+      ${vm.decisions?`<span class="agent-badge decision-badge">📌 ${vm.decisions.length} decisions</span>`:''}
+      ${vm.actionItems?`<span class="agent-badge task-badge">✅ ${vm.actionItems.length} tasks</span>`:''}
+    </div>
+  </div>`;
+}
+
+function openVMDetail(vmid){
+  const vm = voiceMemos.find(v=>v.id===vmid);
+  if(!vm) return;
+  const proj = projectById(vm.projectId);
+  document.getElementById('dp-title').textContent = '🎤 ' + vm.title;
+  document.getElementById('dp-body').innerHTML = `
+    <div class="dp-field"><div class="dp-field-label">Date</div><div class="dp-field-val">${vm.date}</div></div>
+    <div class="dp-field"><div class="dp-field-label">Duration</div><div class="dp-field-val">${vm.duration}</div></div>
+    <div class="dp-field"><div class="dp-field-label">Project</div><div class="dp-field-val" style="color:var(--primary);cursor:pointer" onclick="selectProject('${vm.projectId}')">${proj?.title||'—'}</div></div>
+    <div class="divider"></div>
+    <div class="dp-field"><div class="dp-field-label">Transcript</div>
+      <div style="background:#f9fafb;border-radius:8px;padding:10px;font-size:12px;line-height:1.6;color:var(--text);margin-top:4px">${vm.transcript}</div>
+    </div>
+    <div class="divider"></div>
+    <div class="agent-box" style="margin:0">
+      <div class="agent-box-title">🤖 Agent Output</div>
+      ${vm.decisions?`<div class="extracted-section"><div class="extracted-title">📌 Decisions</div>${vm.decisions.map(d=>`<div class="extracted-item"><span class="ei-icon">📌</span>${d}</div>`).join('')}</div>`:''}
+      ${vm.actionItems?`<div class="extracted-section"><div class="extracted-title">✅ Tasks Created</div>${vm.actionItems.map(a=>`<div class="extracted-item"><span class="ei-icon">✅</span>${a}</div>`).join('')}</div>`:''}
+    </div>`;
+  document.getElementById('detail-panel').classList.add('open');
+}
+
+function vmDragOver(e){ e.preventDefault(); document.getElementById('vm-dropzone').style.borderColor='var(--primary)'; document.getElementById('vm-dropzone').style.background='#eff6ff'; }
+function vmDragLeave(e){ document.getElementById('vm-dropzone').style.borderColor='#d1d5db'; document.getElementById('vm-dropzone').style.background='#fafafa'; }
+function vmDrop(e){ e.preventDefault(); vmDragLeave(e); simulateVoiceDrop(); }
+
+function simulateVoiceDrop(){
+  const names = ['Team braindump — Customer.io blockers','Weekly priorities walkthrough','Stakeholder feedback on EdApp comms','Quick note — SC Care Program action items'];
+  const projs = state.projects;
+  const newVM = {
+    id:uid(),
+    title: names[Math.floor(Math.random()*names.length)],
+    date: '2026-05-15',
+    duration: `${Math.floor(Math.random()*8+1)}:${String(Math.floor(Math.random()*60)).padStart(2,'0')}`,
+    size: `${(Math.random()*6+2).toFixed(1)} MB`,
+    status:'processing',
+    projectId: projs[Math.floor(Math.random()*projs.length)].id,
+    transcript:null, decisions:null, actionItems:null,
+  };
+  voiceMemos.unshift(newVM);
+  document.getElementById('cnt-vm').textContent = voiceMemos.length;
+  renderPage();
+  toast('Voice memo detected — transcribing…','🎤');
+
+  // simulate transcription completing
+  setTimeout(()=>{
+    newVM.status='done';
+    newVM.transcript='Talked through the main blockers and what needs to happen next. Key thing is we need to make sure the stakeholder list is locked before we send comms. Also a reminder to check in with the team on timelines.';
+    newVM.decisions=['Lock stakeholder list before comms go out','Check timelines with team before end of week'];
+    newVM.actionItems=['Confirm stakeholder list — Ivy Ng','Check timelines with team — Ivy Ng'];
+    // create tasks
+    newVM.actionItems.forEach(a=>state.tasks.push({id:uid(),projectId:newVM.projectId,title:a.split('—')[0].trim(),assignee:'Ivy Ng',due:'2026-05-22',status:'Not started',priority:'Medium',effort:'Easy'}));
+    renderSidebar();
+    renderPage();
+    toast('Transcription complete — 2 tasks created!','🤖');
+  }, 6000);
+}
+
+// ══════════════════════════════════════
+//  TEAM DATA
+// ══════════════════════════════════════
+const teamMembers = [
+  {id:'u1',name:'Ivy Ng',email:'ivy.ng@safetyculture.io',role:'admin',title:'Lifecycle Marketing Manager',dept:'Marketing',presence:'online'},
+  {id:'u2',name:'Ray Tran',email:'ray.tran@safetyculture.io',role:'member',title:'Marketing Ops',dept:'Marketing',presence:'online'},
+  {id:'u3',name:'Jonathan Teo',email:'jonathan.teo@safetyculture.io',role:'member',title:'Senior Marketing Manager',dept:'Marketing',presence:'away'},
+  {id:'u4',name:'Ally Lasley',email:'ally.lasley@safetyculture.io',role:'member',title:'Product Marketing',dept:'Marketing',presence:'online'},
+  {id:'u5',name:'Sare Baker',email:'sare.baker@safetyculture.io',role:'member',title:'Customer Success Manager',dept:'Customer Success',presence:'offline'},
+  {id:'u6',name:'Jacqui Olver',email:'jacqui.olver@safetyculture.io',role:'viewer',title:'Design Lead',dept:'Design',presence:'online'},
+  {id:'u7',name:'Phoebe Carter',email:'phoebe.carter@safetyculture.io',role:'member',title:'Content Marketing',dept:'Marketing',presence:'away'},
+  {id:'u8',name:'Kristina Krause',email:'kristina.krause@safetyculture.io',role:'viewer',title:'Customer Marketing Manager',dept:'Marketing',presence:'offline'},
+  {id:'u9',name:'Joshua',email:'joshua@safetyculture.io',role:'member',title:'Software Engineer',dept:'Engineering',presence:'online'},
+  {id:'u10',name:'Jimmy Nguyen',email:'jimmy.nguyen@safetyculture.io',role:'member',title:'Software Engineer',dept:'Engineering',presence:'online'},
+  {id:'u11',name:'Sally Yang',email:'sally.yang@safetyculture.io',role:'member',title:'Software Engineer',dept:'Engineering',presence:'away'},
+  {id:'u12',name:'Eudoria Sin',email:'eudoria.sin@safetyculture.io',role:'member',title:'Software Engineer',dept:'Engineering',presence:'offline'},
+];
+
+const activityFeed = [
+  {id:'a1',userId:'u2',action:'created task',target:'Set up Braze delivered ID tracking',targetType:'task',projectId:'p1',time:'2 min ago'},
+  {id:'a2',userId:'u4',action:'was assigned to project',target:'AI-Assistant OEA',targetType:'project',projectId:'p9',time:'18 min ago'},
+  {id:'a3',userId:'u1',action:'updated status → In Progress',target:'Receive list from Maria',targetType:'task',projectId:'p12',time:'1h ago'},
+  {id:'a4',userId:'u3',action:'added Eudoria Sin as stakeholder',target:'Build Claude Cowork Workflows',targetType:'project',projectId:'p5',time:'2h ago'},
+  {id:'a5',userId:'u1',action:'processed transcript',target:'Customer.io Migration Planning',targetType:'transcript',projectId:'p1',time:'3h ago'},
+  {id:'a6',userId:'u7',action:'created task',target:'Review SC Care Program slides',targetType:'task',projectId:'p17',time:'Yesterday'},
+  {id:'a7',userId:'u5',action:'completed task',target:'CL UX Survey analysis',targetType:'task',projectId:'p15',time:'Yesterday'},
+  {id:'a8',userId:'u6',action:'was added as viewer',target:'Global Nav',targetType:'project',projectId:'p16',time:'2 days ago'},
+  {id:'a9',userId:'u1',action:'created goal',target:'Process Optimisation',targetType:'goal',projectId:null,time:'3 days ago'},
+  {id:'a10',userId:'u2',action:'assigned self to task',target:'Create Braze delivered ID and track it',targetType:'task',projectId:'p1',time:'3 days ago'},
+  {id:'a11',userId:'u9',action:'joined the workspace',target:'Scope',targetType:'system',projectId:null,time:'4 days ago'},
+  {id:'a12',userId:'u3',action:'set goal target date',target:'Support Product Comms — Jun 30',targetType:'goal',projectId:null,time:'5 days ago'},
+];
+
+function memberByName(name){ return teamMembers.find(m=>m.name===name); }
+function memberWorkload(name){
+  const tasks = state.tasks.filter(t=>t.assignee===name&&t.status!=='Done');
+  const effort = tasks.reduce((s,t)=>s+(t.effort==='Hard'?3:t.effort==='Average'?2:1),0);
+  return {count:tasks.length, effort, pct:Math.min(100,Math.round(effort/9*100))};
+}
+function memberProjects(name){
+  return state.projects.filter(p=>p.stakeholders.includes(name));
+}
+
+// ══════════════════════════════════════
+//  PERSON PICKER
+// ══════════════════════════════════════
+let pickerState = {
+  mode: 'single', // 'single' | 'multi'
+  targetField: null, // ref to input/hidden to update
+  selectedNames: [],
+  onConfirm: null,
+};
+
+function openPicker(anchorId, mode, currentNames, onConfirm){
+  pickerState = {mode, selectedNames:[...currentNames], onConfirm, targetField:anchorId};
+  const anchor = document.getElementById(anchorId);
+  const rect = anchor ? anchor.getBoundingClientRect() : {bottom:200,left:200};
+  const picker = document.getElementById('ppicker');
+  picker.style.top = (rect.bottom+4)+'px';
+  picker.style.left = Math.min(rect.left, window.innerWidth-290)+'px';
+  document.getElementById('ppicker-search').value='';
+  renderPickerList('');
+  document.getElementById('ppicker-overlay').classList.add('open');
+  setTimeout(()=>document.getElementById('ppicker-search').focus(),50);
+}
+
+function renderPickerList(query){
+  const q = query.toLowerCase();
+  const filtered = teamMembers.filter(m=>m.name.toLowerCase().includes(q)||m.title.toLowerCase().includes(q)||m.dept.toLowerCase().includes(q));
+  document.getElementById('ppicker-list').innerHTML = filtered.map(m=>{
+    const sel = pickerState.selectedNames.includes(m.name);
+    const wl = memberWorkload(m.name);
+    const wlCol = wl.pct>75?'var(--red)':wl.pct>40?'var(--amber)':'var(--green)';
+    return `<div class="ppicker-item ${sel?'selected':''}" onclick="togglePickerItem('${m.name}')">
+      <div class="ppicker-check ${sel?'on':''}">${sel?'✓':''}</div>
+      <div style="position:relative;flex-shrink:0">${avatarEl(m.name,30)}
+        <div class="presence presence-${m.presence}" style="bottom:-1px;right:-1px;border-color:#fff"></div>
+      </div>
+      <div style="flex:1;min-width:0">
+        <div class="ppicker-name">${m.name}</div>
+        <div class="ppicker-role">${m.title} · ${m.dept}</div>
+        <div style="display:flex;align-items:center;gap:4px;margin-top:2px">
+          <div style="flex:1;height:3px;background:#f3f4f6;border-radius:2px;overflow:hidden"><div style="height:100%;width:${wl.pct}%;background:${wlCol};border-radius:2px"></div></div>
+          <span style="font-size:9px;color:var(--muted)">${wl.count} tasks</span>
+        </div>
+      </div>
+      <span class="role-badge role-${m.role}">${m.role}</span>
+    </div>`;
+  }).join('') || '<div style="padding:16px;text-align:center;color:var(--muted);font-size:12px">No results</div>';
+}
+
+function filterPicker(q){ renderPickerList(q); }
+
+function togglePickerItem(name){
+  if(pickerState.mode==='single'){
+    pickerState.selectedNames = [name];
+    renderPickerList(document.getElementById('ppicker-search').value);
+    confirmPicker();
+  } else {
+    const i = pickerState.selectedNames.indexOf(name);
+    if(i>=0) pickerState.selectedNames.splice(i,1); else pickerState.selectedNames.push(name);
+    renderPickerList(document.getElementById('ppicker-search').value);
+  }
+}
+
+function confirmPicker(){
+  if(pickerState.onConfirm) pickerState.onConfirm(pickerState.selectedNames);
+  closePicker();
+}
+
+function closePicker(){
+  document.getElementById('ppicker-overlay').classList.remove('open');
+}
+
+// ══════════════════════════════════════
+//  TEAM PAGE
+// ══════════════════════════════════════
+function renderTeam(){
+  const online = teamMembers.filter(m=>m.presence==='online').length;
+  const byDept = {};
+  teamMembers.forEach(m=>{ byDept[m.dept]=(byDept[m.dept]||0)+1; });
+
+  let html = `<div class="sec-head">
+    <div><div class="sec-title">👥 Team Members</div><div class="sec-sub">${teamMembers.length} members · ${online} online right now</div></div>
+    <button class="btn btn-primary btn-sm" onclick="showInvite()">+ Invite Member</button>
+  </div>
+
+  <div class="dash-stats" style="grid-template-columns:repeat(4,1fr);margin-bottom:20px">
+    <div class="stat-card"><div class="stat-label">Total Members</div><div class="stat-value">${teamMembers.length}</div></div>
+    <div class="stat-card"><div class="stat-label">Online Now</div><div class="stat-value" style="color:var(--green)">${online}</div></div>
+    <div class="stat-card"><div class="stat-label">Admins</div><div class="stat-value">${teamMembers.filter(m=>m.role==='admin').length}</div></div>
+    <div class="stat-card"><div class="stat-label">Viewers</div><div class="stat-value" style="color:var(--muted)">${teamMembers.filter(m=>m.role==='viewer').length}</div></div>
+  </div>
+
+  <div class="agent-suggest mb-3">
+    <strong>🤖 Workload Agent — Live</strong>
+    Ray Tran has <strong>6 high-priority tasks</strong> due this week. Jonathan Teo's workload dropped — consider redistributing 2 tasks from Ray. <a href="#" onclick="event.preventDefault();toast('Workload rebalance suggested — check task detail','🤖')" style="color:var(--purple);text-decoration:underline">View suggestion →</a>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px">`;
+
+  teamMembers.forEach(m=>{
+    const wl = memberWorkload(m.name);
+    const projs = memberProjects(m.name);
+    const wlCls = wl.pct>75?'wl-high':wl.pct>40?'wl-med':'wl-low';
+    const wlLabel = wl.pct>75?'High':wl.pct>40?'Medium':'Normal';
+    const presColor = m.presence==='online'?'var(--green)':m.presence==='away'?'var(--amber)':'#d1d5db';
+    html += `<div class="proj-card" onclick="openMemberDetail('${m.id}')">
+      <div style="display:flex;align-items:flex-start;gap:12px;margin-bottom:12px">
+        <div style="position:relative;flex-shrink:0">
+          ${avatarEl(m.name,42)}
+          <div class="presence presence-${m.presence}" style="width:10px;height:10px;bottom:0;right:0;border:2px solid #fff"></div>
+        </div>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${m.name}</div>
+          <div class="text-xs text-muted" style="margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${m.title}</div>
+          <div style="margin-top:5px;display:flex;align-items:center;gap:5px">
+            <span class="role-badge role-${m.role}">${m.role}</span>
+            <span class="text-xs text-muted">${m.dept}</span>
+          </div>
+        </div>
+      </div>
+      <div class="divider" style="margin:8px 0"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
+        <div style="background:#f9fafb;border-radius:7px;padding:7px 10px;text-align:center">
+          <div style="font-size:18px;font-weight:800">${wl.count}</div>
+          <div class="text-xs text-muted">open tasks</div>
+        </div>
+        <div style="background:#f9fafb;border-radius:7px;padding:7px 10px;text-align:center">
+          <div style="font-size:18px;font-weight:800">${projs.length}</div>
+          <div class="text-xs text-muted">projects</div>
+        </div>
+      </div>
+      <div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:3px">
+          <span class="text-xs text-muted">Workload</span>
+          <span class="text-xs" style="color:${presColor};font-weight:600">${wl.pct>75?'High load':wl.pct>40?'Medium':'Light'}</span>
+        </div>
+        <div class="workload-bar"><div class="${wlCls} workload-fill" style="width:${wl.pct}%"></div></div>
+      </div>
+    </div>`;
+  });
+
+  html += `</div>
+
+  <div class="divider"></div>
+  <div class="panel" style="background:var(--bg)">
+    <div class="panel-title">⚙ Roles &amp; Permissions</div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      ${[
+        ['admin','🔑','Full access — create/delete goals, projects, tasks; manage team members; access all integrations.','var(--amber-l)'],
+        ['member','✏','Can create and edit tasks/projects they are stakeholders on. Cannot manage team or delete goals.','var(--primary-l)'],
+        ['viewer','👁','Read-only access to assigned projects. Can comment but not create or edit.','#f3f4f6'],
+      ].map(([role,icon,desc,bg])=>`
+        <div style="display:flex;align-items:flex-start;gap:10px;padding:10px 12px;background:${bg};border-radius:8px">
+          <span style="font-size:16px">${icon}</span>
+          <div><span class="role-badge role-${role}" style="margin-bottom:4px;display:inline-block">${role}</span>
+            <div class="text-xs text-muted">${desc}</div>
+          </div>
+        </div>`).join('')}
+    </div>
+  </div>`;
+  return html;
+}
+
+function openMemberDetail(uid){
+  const m = teamMembers.find(x=>x.id===uid);
+  if(!m) return;
+  const wl = memberWorkload(m.name);
+  const projs = memberProjects(m.name);
+  const tasks = state.tasks.filter(t=>t.assignee===m.name);
+  const wlCls = wl.pct>75?'wl-high':wl.pct>40?'wl-med':'wl-low';
+
+  document.getElementById('dp-title').innerHTML = `<div style="display:flex;align-items:center;gap:10px">${avatarEl(m.name,32)} ${m.name}</div>`;
+  document.getElementById('dp-body').innerHTML = `
+    <div class="dp-field"><div class="dp-field-label">Role</div><div><span class="role-badge role-${m.role}">${m.role}</span></div></div>
+    <div class="dp-field"><div class="dp-field-label">Title</div><div class="dp-field-val">${m.title}</div></div>
+    <div class="dp-field"><div class="dp-field-label">Department</div><div class="dp-field-val">${m.dept}</div></div>
+    <div class="dp-field"><div class="dp-field-label">Email</div><div class="dp-field-val text-sm" style="color:var(--primary)">${m.email}</div></div>
+    <div class="dp-field"><div class="dp-field-label">Presence</div><div class="dp-field-val flex items-center gap-2"><div class="presence presence-${m.presence}" style="position:relative;width:8px;height:8px;border:none"></div>${m.presence}</div></div>
+    <div class="divider"></div>
+    <div class="dp-field"><div class="dp-field-label">Workload</div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px"><span class="text-xs text-muted">${wl.count} open tasks · effort score ${wl.effort}/9</span><span class="text-xs" style="font-weight:700">${wl.pct}%</span></div>
+      <div class="workload-bar" style="height:7px"><div class="${wlCls} workload-fill" style="width:${wl.pct}%"></div></div>
+    </div>
+    <div class="dp-field"><div class="dp-field-label">Assigned Tasks (${tasks.length})</div>
+      ${tasks.slice(0,5).map(t=>`<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #f9fafb;font-size:12px">
+        <span class="sdot ${t.status==='In progress'?'sd-ip':t.status==='Done'?'sd-done':'sd-ns'}"></span>
+        <span style="flex:1">${t.title}</span>${priorityTag(t.priority)}
+      </div>`).join('') || '<div class="text-xs text-muted">No tasks assigned</div>'}
+    </div>
+    <div class="dp-field"><div class="dp-field-label">Stakeholder on Projects (${projs.length})</div>
+      ${projs.slice(0,5).map(p=>`<div style="font-size:12px;padding:4px 0;border-bottom:1px solid #f9fafb;cursor:pointer;color:var(--primary)" onclick="selectProject('${p.id}')">${p.title}</div>`).join('') || '<div class="text-xs text-muted">No projects</div>'}
+    </div>
+    <div class="divider"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-ghost btn-sm" onclick="toast('Message sent to ${m.name} via Slack','💬')">💬 Slack</button>
+      <button class="btn btn-ghost btn-sm" onclick="changeRole('${m.id}')">✏ Change Role</button>
+    </div>`;
+  document.getElementById('detail-panel').classList.add('open');
+}
+
+function changeRole(uid){
+  const m = teamMembers.find(x=>x.id===uid);
+  if(!m) return;
+  const newRole = prompt(`Change role for ${m.name}:\n1. admin\n2. member\n3. viewer\n\nType new role:`);
+  if(['admin','member','viewer'].includes(newRole)){ m.role=newRole; openMemberDetail(uid); renderPage(); toast(`${m.name} is now ${newRole}`,'✅'); }
+}
+
+function showInvite(){ document.getElementById('modal-invite').classList.add('open'); }
+
+function inviteMember(){
+  const name = document.getElementById('inv-name').value.trim();
+  const email = document.getElementById('inv-email').value.trim();
+  if(!name||!email){ alert('Name and email required'); return; }
+  teamMembers.push({id:uid(),name,email,role:document.getElementById('inv-role').value,title:document.getElementById('inv-title').value||'Team Member',dept:document.getElementById('inv-dept').value,presence:'offline'});
+  document.getElementById('cnt-team').textContent = teamMembers.length;
+  closeModal('modal-invite');
+  renderPage();
+  toast(`Invite sent to ${name}!`,'📧');
+}
+
+// ══════════════════════════════════════
+//  ACTIVITY FEED
+// ══════════════════════════════════════
+function renderActivity(){
+  const typeIcon = {task:'✅',project:'📁',transcript:'🎙',goal:'🎯',system:'⚡',assign:'👤'};
+
+  let html = `<div class="sec-head">
+    <div><div class="sec-title">⚡ Team Activity</div><div class="sec-sub">Real-time log of everything happening across Scope</div></div>
+  </div>
+
+  <div class="panel mb-3" style="padding:12px 16px;display:flex;align-items:center;gap:12px">
+    <div style="width:8px;height:8px;border-radius:50%;background:var(--green);animation:pulse 1.5s infinite"></div>
+    <span class="text-sm" style="font-weight:600">Live — updates automatically via WebSocket</span>
+    <span class="text-xs text-muted" style="margin-left:auto">Connected · SafetyCulture workspace</span>
+  </div>
+
+  <style>@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}</style>
+
+  <div class="panel">
+    <div class="panel-title">Recent Activity <span>(${activityFeed.length} events)</span></div>`;
+
+  activityFeed.forEach(a=>{
+    const member = teamMembers.find(m=>m.id===a.userId)||{name:a.userId,presence:'offline'};
+    const proj = a.projectId ? projectById(a.projectId) : null;
+    const icon = typeIcon[a.targetType]||'📌';
+    html += `<div class="activity-item">
+      <div style="position:relative;flex-shrink:0">
+        ${avatarEl(member.name,32)}
+        <div class="presence presence-${member.presence}" style="width:8px;height:8px;bottom:0;right:0;border:2px solid #fff"></div>
+      </div>
+      <div style="flex:1;min-width:0">
+        <div class="activity-text">
+          <span style="font-weight:700">${member.name}</span> ${a.action}
+          <span class="activity-link" onclick="${proj?`selectProject('${a.projectId}')`:''}">${icon} ${a.target}</span>
+          ${proj?`<span class="text-muted"> in ${proj.title}</span>`:''}
+        </div>
+        <div class="activity-time">${a.time}</div>
+      </div>
+    </div>`;
+  });
+
+  html += `</div>
+
+  <div class="divider"></div>
+  <div class="panel" style="background:var(--bg)">
+    <div class="panel-title">⚙ Real-time Architecture</div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      ${[
+        ['WebSocket connection','When a user opens Scope, the frontend connects to a Socket.io server. Each user joins rooms for their workspaces and projects.','var(--primary-l)'],
+        ['Event broadcasting','Any mutation (task created, status changed, member added) triggers an event emitted to all connected users in that workspace room.','var(--amber-l)'],
+        ['Optimistic updates','The UI updates immediately on the actor\'s screen (optimistic). The server confirms and broadcasts to everyone else.','var(--green-l)'],
+        ['Activity log','Every event is also written to the <code>activity_log</code> table for persistent history and audit trail.','var(--purple-l)'],
+      ].map(([title,desc,bg])=>`<div style="padding:10px 12px;background:${bg};border-radius:8px">
+        <div style="font-size:12px;font-weight:700;margin-bottom:3px">${title}</div>
+        <div class="text-xs text-muted">${desc}</div>
+      </div>`).join('')}
+    </div>
+  </div>`;
+  return html;
+}
+
+// ══════════════════════════════════════
+//  ARCHITECTURE PAGE (for AI engineer)
+// ══════════════════════════════════════
+function renderArchitecture(){
+  return `
+  <div class="sec-head">
+    <div><div class="sec-title">🏗 System Architecture</div><div class="sec-sub">Reference for the AI engineer — full stack, DB schema, API design &amp; real-time</div></div>
+  </div>
+
+  <!-- STACK DIAGRAM -->
+  <div class="panel mb-3">
+    <div class="panel-title">Full Stack Overview</div>
+
+    <div class="arch-layer" style="background:#eff6ff;border-color:#bfdbfe">
+      <div class="arch-layer-title" style="color:#1e40af">🖥 Frontend — React + Next.js (App Router)</div>
+      <div class="arch-boxes">
+        ${['KanbanBoard.tsx','GanttView.tsx','CalendarView.tsx','TeamPanel.tsx','TranscriptAgent.tsx','PersonPicker.tsx','ActivityFeed.tsx','NotificationBell.tsx'].map(b=>`<div class="arch-box" style="border:1px solid #bfdbfe;color:#1e40af;font-size:10px">${b}</div>`).join('')}
+      </div>
+      <div class="text-xs text-muted mt-2">State: React Query (server state) + Zustand (UI state) · Styling: Tailwind CSS · Real-time: Socket.io-client</div>
+    </div>
+
+    <div class="arch-arrow">↕ HTTPS REST + WebSocket (Socket.io)</div>
+
+    <div class="arch-layer" style="background:#f0fdf4;border-color:#bbf7d0">
+      <div class="arch-layer-title" style="color:#065f46">⚙ API Layer — Node.js + Express (or Hono)</div>
+      <div class="arch-boxes">
+        ${['/api/auth','/api/users','/api/goals','/api/projects','/api/tasks','/api/transcripts','/api/activity','/api/slack','/api/calendar','/api/voice'].map(b=>`<div class="arch-box" style="border:1px solid #bbf7d0;color:#065f46;font-size:10px">${b}</div>`).join('')}
+      </div>
+      <div class="text-xs text-muted mt-2">Auth middleware: JWT (access token 15min) + Redis refresh tokens · Rate limiting: express-rate-limit · Validation: Zod</div>
+    </div>
+
+    <div class="arch-arrow">↕</div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
+      <div class="arch-layer" style="background:#fef3c7;border-color:#fcd34d;margin:0">
+        <div class="arch-layer-title" style="color:#92400e;font-size:11px">🗄 PostgreSQL</div>
+        <div class="text-xs text-muted">Primary data store · Prisma ORM · Row-level security · Migrations via Flyway</div>
+      </div>
+      <div class="arch-layer" style="background:#fdf4ff;border-color:#e9d5ff;margin:0">
+        <div class="arch-layer-title" style="color:#7e22ce;font-size:11px">⚡ Redis</div>
+        <div class="text-xs text-muted">Session store · Pub/Sub for real-time events · Rate limit counters · Job queue</div>
+      </div>
+      <div class="arch-layer" style="background:#f9fafb;border-color:#e5e7eb;margin:0">
+        <div class="arch-layer-title" style="color:#374151;font-size:11px">⚙ Workers (Bull)</div>
+        <div class="text-xs text-muted">Transcript processing · Whisper API calls · Email/Slack notifications · AI priority scoring</div>
+      </div>
+    </div>
+
+    <div class="arch-arrow">↕ External APIs</div>
+
+    <div class="arch-layer" style="background:#f3f4f6;border-color:#e5e7eb">
+      <div class="arch-layer-title" style="color:#374151">🔌 Integrations</div>
+      <div class="arch-boxes">
+        ${[['Slack Bolt','Bolt for JS · Message actions · OAuth'],['Google Calendar API v3','events.watch · OAuth2 · Push webhooks'],['Whisper API','openai/v1/audio/transcriptions'],['Anthropic API','claude-sonnet-4-6 · Transcript agent · Priority agent'],['Google Drive API','files.list · file picker']].map(([name,desc])=>`<div class="arch-box" style="border:1px solid #e5e7eb"><div style="font-size:11px;font-weight:700">${name}</div><div style="font-size:9px;color:var(--muted);margin-top:2px">${desc}</div></div>`).join('')}
+      </div>
+    </div>
+  </div>
+
+  <!-- DB SCHEMA -->
+  <div class="panel mb-3">
+    <div class="panel-title">Database Schema — PostgreSQL (key tables)</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px">
+
+      ${[
+        {name:'users',color:'#fef3c7',tc:'#92400e',fields:[['id','UUID · PK'],['name','TEXT'],['email','TEXT · UNIQUE'],['role','ENUM admin|member|viewer'],['avatar_url','TEXT'],['presence','ENUM online|away|offline'],['created_at','TIMESTAMPTZ']]},
+        {name:'goals',color:'#dbeafe',tc:'#1e40af',fields:[['id','UUID · PK'],['title','TEXT'],['owner_id','UUID → users'],['target_date','DATE'],['status','ENUM'],['description','TEXT'],['created_at','TIMESTAMPTZ']]},
+        {name:'projects',color:'#d1fae5',tc:'#065f46',fields:[['id','UUID · PK'],['goal_id','UUID → goals'],['title','TEXT'],['priority','ENUM High|Med|Low'],['status','ENUM'],['start_date','DATE'],['end_date','DATE'],['view_config','JSONB']]},
+        {name:'project_members',color:'#ede9fe',tc:'#4c1d95',fields:[['project_id','UUID → projects · PK'],['user_id','UUID → users · PK'],['role','ENUM owner|member|viewer'],['added_at','TIMESTAMPTZ']]},
+        {name:'tasks',color:'#f0fdf4',tc:'#15803d',fields:[['id','UUID · PK'],['project_id','UUID → projects'],['title','TEXT'],['assignee_id','UUID → users'],['due_date','DATE'],['priority','ENUM'],['effort','ENUM'],['status','ENUM'],['source','ENUM manual|slack|transcript|agent'],['created_by','UUID → users']]},
+        {name:'transcripts',color:'#fef9c3',tc:'#854d0e',fields:[['id','UUID · PK'],['project_id','UUID → projects'],['title','TEXT'],['raw_text','TEXT'],['summary','TEXT'],['decisions','JSONB'],['action_items','JSONB'],['calendar_event_id','TEXT'],['processed_at','TIMESTAMPTZ']]},
+        {name:'activity_log',color:'#f3f4f6',tc:'#374151',fields:[['id','UUID · PK'],['user_id','UUID → users'],['action','TEXT'],['target_type','TEXT'],['target_id','UUID'],['project_id','UUID'],['metadata','JSONB'],['created_at','TIMESTAMPTZ']]},
+        {name:'notifications',color:'#fee2e2',tc:'#991b1b',fields:[['id','UUID · PK'],['user_id','UUID → users'],['message','TEXT'],['type','TEXT'],['read','BOOLEAN'],['action_url','TEXT'],['created_at','TIMESTAMPTZ']]},
+      ].map(t=>`<div class="schema-table">
+        <div class="schema-table-head" style="background:${t.color};color:${t.tc}">${t.name}</div>
+        ${t.fields.map(([f,type])=>`<div class="schema-field">
+          <span style="color:${type.includes('PK')?'#f59e0b':type.includes('→')?'#2563eb':'var(--text)'}">${f}</span>
+          <span class="schema-type">${type}</span>
+        </div>`).join('')}
+      </div>`).join('')}
+    </div>
+  </div>
+
+  <!-- API ENDPOINTS -->
+  <div class="panel mb-3">
+    <div class="panel-title">REST API Reference</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 20px">
+      ${[
+        ['GET','/api/users','List all workspace members'],
+        ['POST','/api/users/invite','Invite a new member (sends email)'],
+        ['PUT','/api/users/:id/role','Change member role'],
+        ['GET','/api/goals','List goals for workspace'],
+        ['POST','/api/goals','Create goal'],
+        ['GET','/api/projects','List projects (filter by goal)'],
+        ['POST','/api/projects','Create project'],
+        ['GET','/api/projects/:id/members','List project stakeholders'],
+        ['POST','/api/projects/:id/members','Add stakeholder to project'],
+        ['DELETE','/api/projects/:id/members/:uid','Remove stakeholder'],
+        ['GET','/api/tasks','List tasks (filter by project/assignee)'],
+        ['POST','/api/tasks','Create task'],
+        ['PUT','/api/tasks/:id','Update task (status, assignee, priority)'],
+        ['PUT','/api/tasks/:id/assignee','Reassign task → triggers notification'],
+        ['POST','/api/transcripts','Upload &amp; process transcript'],
+        ['GET','/api/transcripts/:id/tasks','Tasks extracted from transcript'],
+        ['GET','/api/activity','Paginated activity log'],
+        ['GET','/api/notifications','Unread notifications for current user'],
+        ['POST','/api/slack/actions','Slack shortcut webhook receiver'],
+        ['POST','/api/calendar/webhook','Google Calendar push notification receiver'],
+        ['POST','/api/voice/transcribe','Accepts .m4a → Whisper → returns text'],
+      ].map(([method,path,desc])=>`<div class="api-row">
+        <span class="api-method api-${method.toLowerCase()}">${method}</span>
+        <span class="api-path">${path}</span>
+        <span class="api-desc text-xs text-muted">${desc}</span>
+      </div>`).join('')}
+    </div>
+  </div>
+
+  <!-- REAL-TIME EVENTS -->
+  <div class="panel mb-3">
+    <div class="panel-title">WebSocket Events (Socket.io)</div>
+    <div class="text-xs text-muted mb-2">Client subscribes to workspace:{id} and project:{id} rooms on connect.</div>
+    <div style="margin-bottom:10px">
+      <div class="text-xs font-bold text-muted mb-1" style="text-transform:uppercase;letter-spacing:.05em">Server → Client (broadcasts)</div>
+      ${['task:created','task:updated','task:assigned','task:status_changed','project:member_added','transcript:processed','notification:new','member:presence_changed','activity:new'].map(e=>`<span class="event-chip">📡 ${e}</span>`).join('')}
+    </div>
+    <div>
+      <div class="text-xs font-bold text-muted mb-1" style="text-transform:uppercase;letter-spacing:.05em">Client → Server</div>
+      ${['presence:update','task:lock (editing indicator)','task:unlock','typing:start','typing:stop'].map(e=>`<span class="event-chip">↑ ${e}</span>`).join('')}
+    </div>
+  </div>
+
+  <!-- AUTH FLOW -->
+  <div class="panel mb-3">
+    <div class="panel-title">Auth Flow</div>
+    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px">
+      ${[
+        ['User signs in','var(--primary-l)','#1e40af'],
+        ['Google OAuth2 or email/password','#f3f4f6','#374151'],
+        ['Server issues JWT (15min) + refresh token (7d in Redis)','var(--amber-l)','#92400e'],
+        ['Access token stored in memory (not localStorage)','var(--purple-l)','#4c1d95'],
+        ['Refresh token in HttpOnly cookie','var(--green-l)','#065f46'],
+        ['Silent refresh 1min before expiry','#f3f4f6','#374151'],
+        ['Workspace membership checked on every request','var(--primary-l)','#1e40af'],
+      ].map(([label,bg,col],i)=>`${i>0?'<span style="color:#d1d5db">→</span>':''}<div style="padding:5px 10px;background:${bg};color:${col};border-radius:6px;font-weight:500">${label}</div>`).join('')}
+    </div>
+  </div>
+
+  <!-- DEPLOYMENT -->
+  <div class="panel" style="background:var(--bg)">
+    <div class="panel-title">Deployment Guide</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px">
+      ${[
+        ['Frontend','Vercel · Next.js · Edge network CDN · Preview deploys per PR'],
+        ['API Server','Railway or Render · Node.js container · Auto-deploy from main · Health checks'],
+        ['Database','Supabase (Postgres + Auth) or Railway Postgres · Automated backups · Connection pooling via PgBouncer'],
+        ['Redis','Upstash (serverless Redis) · Free tier covers dev · Scales with usage'],
+        ['Workers','Railway background worker dyno · Bull queue · Retry logic for Whisper/AI calls'],
+        ['File Storage','Supabase Storage or AWS S3 · Voice memo uploads · Signed URLs for access'],
+        ['Monitoring','Sentry (errors) · Posthog (product analytics) · Uptime Robot · Logtail for logs'],
+        ['CI/CD','GitHub Actions · Lint + typecheck + test on PR · Auto-deploy on merge to main'],
+      ].map(([title,desc])=>`<div style="padding:12px;background:#fff;border-radius:8px;border:1.5px solid var(--border)">
+        <div style="font-size:12px;font-weight:700;margin-bottom:4px">${title}</div>
+        <div class="text-xs text-muted">${desc}</div>
+      </div>`).join('')}
+    </div>
+  </div>`;
+}
+
+// ══════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════
+renderSidebar();
+renderPage();
+</script>
+</body>
+</html>
